@@ -13,6 +13,7 @@ Cut from Aline's mascot sheets. Transparent PNGs, designed to sit on the cream i
 | whale-chisquared.png | Chi-squared | The Variability Explorer |
 | ram-t.png | t-distribution | The Small-Sample Guide |
 | penguin-bernoulli.png | Bernoulli | The Yes-or-No Specialist |
+| *(none yet)* | Log-normal | Needs a mascot. Its page uses distributions/stickers/lognormal-curve.png for now. |
 
 Caption fixes for when these are used on pages:
 - The sheet says "Data Science 101". The site is now Data Detour.

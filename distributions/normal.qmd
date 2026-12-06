@@ -106,6 +106,7 @@ flowchart TD
   D -->|no| N2[Normal ✓]
   D -->|yes, fat tails| T[Student t]
   C -->|only positive, long right tail| L[Log-normal or Gamma]
+  click L "lognormal.html"
 ```
 
 ## On the job
@@ -189,7 +190,7 @@ The density at x drops off with the squared distance from the mean, measured in 
 | Within 1σ / 2σ / 3σ | `{python} pct(within[1])` / `{python} pct(within[2])` / `{python} pct(within[3])` |
 | Standardising | $Z = (X - \mu)/\sigma \sim N(0, 1)$ |
 | Sum of independent Normals | Normal, with the means and the variances added |
-| $e^X$ | Log-normal |
+| $e^X$ | [Log-normal](lognormal.qmd) |
 
 **The Central Limit Theorem.** If $X_1, \dots, X_n$ are independent draws from a distribution with mean μ and finite variance σ², then for large n:
 
@@ -253,13 +254,13 @@ md`Skewness of the averages: **${(d3.mean(means.map(v => ((v - d3.mean(means)) /
 
 **1. Plot it first.** A histogram shows skew and multiple peaks, but the **Q–Q plot** is the real test. It plots your sorted values against what a Normal would give. Normal data falls on a straight line. A curve means skew, and an S-shape means fat or thin tails.
 
-**2. Ask what generates the data.** Is it a sum or average of many things (likely Normal), a positive amount that grows multiplicatively (log-normal), or a count (Poisson or Binomial)? The story beats any test.
+**2. Ask what generates the data.** Is it a sum or average of many things (likely Normal), a positive amount that grows multiplicatively ([log-normal](lognormal.qmd)), or a count (Poisson or Binomial)? The story beats any test.
 
 **3. Look at skewness and the tails.** Compare the mean and the median: the payments here have a median of €`{python} f"{median_l:.0f}"` against a mean of €`{python} m`. That gap alone rules out a Normal.
 
 **4. Use formal tests carefully.** Shapiro–Wilk and similar tests reject tiny, harmless departures when n is large, and miss big ones when n is small. Treat them as a supplement to the plot, never a replacement.
 
-**5. Then decide what to do.** Model log(x), switch to a log-normal, Gamma or t distribution, use robust statistics (median, MAD), or bootstrap your intervals instead of relying on Normal formulas.
+**5. Then decide what to do.** Model log(x), switch to a [log-normal](lognormal.qmd), Gamma or t distribution, use robust statistics (median, MAD), or bootstrap your intervals instead of relying on Normal formulas.
 :::
 
 ```{python}
@@ -290,6 +291,7 @@ flowchart LR
   N -->|divide by √ chi-squared / k| T[Student t]
   click BIN "binomial.html"
   click P "poisson.html"
+  click LN "lognormal.html"
 ```
 
 ## Test yourself
@@ -309,6 +311,7 @@ Often yes, because the test is about the *averages*, and the CLT makes averages 
 - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) by 3Blue1Brown: a beautiful visual explanation of why sums turn into bell curves.
 - [Normal probability plot](https://itl.nist.gov/div898/handbook/eda/section3/normprpl.htm) in the NIST/SEMATECH e-Handbook of Statistical Methods: how to read a Q–Q plot, with example shapes for skewed and fat-tailed data.
 - [Probabilities of probabilities](https://www.youtube.com/playlist?list=PLZHQObOWTQDOjmo3Y6ADm0ScWAlEXf-fp) by 3Blue1Brown: the Binomial side of the family tree, and how it approaches the bell curve.
+- [Detour No. 5: The Log-Normal Distribution](lognormal.qmd): what to do when your amounts are skewed, and the back-transform trap when you model log(x).
 
 ## Share it
 

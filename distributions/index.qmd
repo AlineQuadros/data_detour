@@ -27,5 +27,6 @@ Which distribution fits depends on **what you are counting or measuring**:
 | Successes out of a known number of tries | Binomial | [No. 2](binomial.qmd) |
 | Events in a time window, with no fixed number of tries | Poisson | [No. 1](poisson.qmd) |
 | A continuous value that piles up symmetrically around a mean | Normal | [No. 4](normal.qmd) |
+| A positive amount with a long right tail, that grows by multiplying | Log-normal | [No. 5](lognormal.qmd) |
 
 Random variables, expectation and the rules of probability are coming here too.
