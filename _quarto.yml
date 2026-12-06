@@ -7,6 +7,8 @@ project:
 website:
   title: "Data Detour"
   description: "The concepts worth revisiting."
+  site-url: "https://alinequadros.github.io/data_detour/"
+  repo-url: "https://github.com/AlineQuadros/data_detour"
   page-navigation: true
   search: true
   navbar:

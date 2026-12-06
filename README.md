@@ -11,8 +11,11 @@ Built with [Quarto](https://quarto.org).
 
 ## Build locally
 ```bash
-pip install numpy scipy matplotlib statsmodels jupyter
+pip install -r requirements.txt
 quarto preview
 ```
 
 Mascot stickers live in `stickers-library/`. Ideas for later are in `BACKLOG.md`.
+
+## Publishing
+Every push to `main` renders the site and deploys it to GitHub Pages (`.github/workflows/publish.yml`). The site lives at https://alinequadros.github.io/data_detour/.
