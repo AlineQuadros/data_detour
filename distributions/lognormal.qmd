@@ -2,7 +2,7 @@
 title: "Detour No. 5: The Log-Normal Distribution"
 subtitle: "What you get when things multiply instead of add, and why the average payment isn't a typical one."
 description: "Log-normal distribution: intuition, payment amounts and loss severity, mean vs median, the back-transform trap, how to detect it, and the math."
-image: stickers/lognormal-curve.png
+image: stickers/peacock-lognormal.png
 resources:
   - stickers/*.png
 ---
@@ -61,7 +61,7 @@ print(f'''
       <div class="ig-tag">The multiplier</div>
       <p class="ig-q">What happens when many small, independent effects multiply?</p>
     </div>
-    <img class="ig-mascot" src="stickers/lognormal-curve.png" alt="A right-skewed curve with the mode, median and mean marked, in that order from left to right">
+    <img class="ig-mascot" src="stickers/peacock-lognormal.png" alt="Cartoon peacock in glasses whose tail fans out long to the right, shaped like a log-normal curve">
   </div>
   <div class="ig-grid">
     <div class="ig-card">
