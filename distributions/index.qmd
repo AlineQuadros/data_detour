@@ -26,6 +26,6 @@ Which distribution fits depends on **what you are counting or measuring**:
 | One yes/no outcome | Bernoulli | [No. 3](bernoulli.qmd) |
 | Successes out of a known number of tries | Binomial | [No. 2](binomial.qmd) |
 | Events in a time window, with no fixed number of tries | Poisson | [No. 1](poisson.qmd) |
-| A continuous value that piles up symmetrically around a mean | Normal | coming soon |
+| A continuous value that piles up symmetrically around a mean | Normal | [No. 4](normal.qmd) |
 
 Random variables, expectation and the rules of probability are coming here too.

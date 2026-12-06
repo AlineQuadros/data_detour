@@ -36,7 +36,7 @@ website:
               href: distributions/binomial.qmd
             - text: "No. 1 · Poisson"
               href: distributions/poisson.qmd
-            - text: "Normal (coming soon)"
+            - text: "No. 4 · Normal"
               href: distributions/normal.qmd
   page-footer:
     center: "Data Detour by Aline · The concepts worth revisiting"

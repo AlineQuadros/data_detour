@@ -1,7 +1,328 @@
 ---
-title: "Coming soon: The Normal Distribution"
+title: "Detour No. 4: The Normal Distribution"
+subtitle: "The bell curve: why it shows up everywhere, and why your transaction data almost certainly isn't one."
+description: "Normal distribution: intuition, the Central Limit Theorem, z-scores, tails, checking normality, and traps."
+resources:
+  - stickers/*.png
 ---
-::: {.callout-note}
-## Coming soon
-This page is next in line. In the meantime, see [Poisson](poisson.qmd) for what a finished page looks like.
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=1): return f"{100*x:.{d}f}%"
+
+# Card payments: mean 40, SD 60
+m, s = 40, 60
+naive = stats.norm(m, s)
+p_neg = naive.cdf(0)
+s2 = np.log(1 + s**2 / m**2); mu_l = np.log(m) - s2 / 2
+logn = stats.lognorm(np.sqrt(s2), scale=np.exp(mu_l))
+p400_n, p400_l = naive.sf(400), logn.sf(400)
+skew_l = float(logn.stats(moments="s"))
+median_l = logn.median()
+
+p5 = stats.norm.sf(5)
+within = {k: 1 - 2 * stats.norm.sf(k) for k in (1, 2, 3)}
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+_z = np.arange(-3, 3.01, 0.5)
+_d = stats.norm.pdf(_z); _mx = _d.max()
+_bars = "".join(
+    f'<div class="ig-bar{" ig-top" if abs(z) <= 1 else ""}" style="height:{100*v/_mx:.1f}%" title="z = {z:+.1f}"><span>{"0" if z == 0 else f"{z:+g}"}</span></div>'
+    for z, v in zip(_z, _d))
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Probability Detours · Detour No. 4</div>
+      <div class="ig-name">Normal</div>
+      <div class="ig-sub">distribution</div>
+      <div class="ig-tag">The bell curve</div>
+      <p class="ig-q">What happens when many small, independent effects add up?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/owl-normal.png" alt="Cartoon owl in glasses with a bell curve on its chest">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">The question</div>
+      <p>A <b>continuous value</b> that piles up symmetrically around an average: measurement error, heights, and above all <b>averages</b> of many things.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Two knobs</div>
+      <div class="ig-knobs">μ <small>&amp;</small> σ</div>
+      <p><b>μ</b> sets the centre. <b>σ</b> sets the spread. Same shape every time, just shifted and stretched.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The fingerprint</div>
+      <div class="ig-eq">68 · 95 · 99.7</div>
+      <p>The share of values within 1, 2 and 3 standard deviations of the mean. Only true for a Normal.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">The shape, in standard deviations</div>
+      <div class="ig-chart">{_bars}</div>
+      <p>Symmetric, one peak, and <b>very thin tails</b>: values beyond ±3σ are about 1 in 370.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">The superpower</div>
+      <p>The <b>Central Limit Theorem</b>: averages of almost anything become Normal as the sample grows. That's why z-tests and confidence intervals work.</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>The CLT makes <b>averages</b> Normal, not your data. Payments averaging €{m} with SD €{s} aren't a bell curve. A Normal would say {pct(p_neg, 0)} of them are <b>negative</b>.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+Your card payments average **€`{python} m`**, with a standard deviation of **€`{python} s`**. A colleague says: "We have millions of them, so by the Central Limit Theorem they're Normal."
+If that were true, **`{python} pct(p_neg, 0)` of payments would be negative**, and a €400 payment would be a one-in-`{python} f"{1/p400_n/1e9:.0f}"`-billion event.
+In reality, €400 payments happen about **once every `{python} f"{1/p400_l:.0f}"` payments**.
+:::
+
+## The intuition
+
+> **The Normal distribution is what you get when many small, independent effects add up.** Values pile up around the average, symmetrically, and extreme values become rare very fast.
+
+Your height is the sum of thousands of small genetic and environmental nudges. A measurement error is the sum of many tiny disturbances. An *average* over many customers is, quite literally, a sum. That's why the bell curve shows up so often, and also why it *doesn't* describe things that multiply, compound or come in bursts.
+
+```{mermaid}
+flowchart TD
+  A[A continuous value] --> B{Is it an average or<br/>a sum of many things?}
+  B -->|yes, and n is big enough| N[Normal ✓ via the CLT]
+  B -->|no, one raw value| C{Can it be negative?<br/>Is it symmetric?}
+  C -->|symmetric, either sign| D{Extreme values more<br/>common than a Normal allows?}
+  D -->|no| N2[Normal ✓]
+  D -->|yes, fat tails| T[Student t]
+  C -->|only positive, long right tail| L[Log-normal or Gamma]
+```
+
+## On the job
+
+- **A/B tests and confidence intervals.** The z-test, the t-test and the classic "± 1.96 standard errors" interval all rely on the *average* (or difference of averages) being approximately Normal. That's the CLT at work.
+- **Linear regression.** Least squares is maximum likelihood under Normal errors. The textbook p-values and prediction intervals assume the *residuals* are roughly Normal.
+- **Standardising features.** z-scores, $z = (x - \mu)/\sigma$, put features on the same scale. That's useful for regularised and distance-based models, even when the features aren't Normal.
+- **Anomaly detection.** "Flag anything beyond 3σ" is a Normal rule. It works for well-behaved metrics like latency of a stable service. It fails badly on skewed or bursty ones (see below).
+- **Inside modern AI.** Neural network weights are usually initialised from a Normal. L2 regularisation is equivalent to a Normal prior on the weights. Diffusion models generate images by learning to remove Gaussian noise step by step. VAEs use a Normal latent space.
+
+::: {.callout-warning}
+## What happens if you assume Normal when the data isn't?
+
+| Where you use it | What goes wrong |
+|---|---|
+| **Simulating or forecasting amounts** | With mean €`{python} m` and SD €`{python} s`, a Normal puts `{python} pct(p_neg, 0)` of payments below zero and makes large payments essentially impossible. |
+| **Tail risk** | Losses, claims and fraud amounts have fat tails. A Normal says a 5σ day happens once in `{python} f"{1/p5/1e6:.1f}"` million days. Markets and loss books see them far more often, so capital and limits come out too thin. |
+| **3σ anomaly rules** | On a right-skewed metric, almost every alert fires on the high side, many of them false. The low side never fires, even when something breaks. |
+| **"Removing outliers beyond 3σ"** | In fraud and risk data, the "outliers" are often exactly the cases you care about. |
+| **Squared-error regression on skewed targets** | The few huge values dominate the fit. Modelling log(amount), or using a Gamma or Tweedie loss, usually fits better. |
+:::
+
+## Traps and misconceptions
+
+```{python}
+#| label: cltnums
+skew_means = {n: skew_l / np.sqrt(n) for n in (1, 5, 30, 200, 1000)}
+```
+
+**Misconceptions**
+
+- **"We have millions of rows, so by the CLT the data is Normal."** The CLT is about the distribution of *averages* (or sums) over repeated samples. The raw values keep whatever shape they have, no matter how many you collect.
+- **"n = 30 is always enough for the CLT."** It depends on how skewed the data is. Our payment amounts have a skewness of about `{python} f"{skew_l:.1f}"`. The skewness of an average falls only like $1/\sqrt{n}$, so with n = 30 it's still about `{python} f"{skew_means[30]:.1f}"`, and you need n ≈ 1,000 to get it down to `{python} f"{skew_means[1000]:.2f}"`.
+- **"Linear regression needs Normal data."** It assumes (roughly) Normal *residuals*, and even that matters mainly for small-sample p-values and prediction intervals, not for the fitted line itself.
+- **"68–95–99.7 works for any data."** Only for Normal data. For an arbitrary distribution, all you're guaranteed (by Chebyshev's inequality) is that at least 75% of values are within 2σ, and at least 89% within 3σ.
+
+**Beginner mistakes**
+
+- **z-scores on skewed data.** A z-score of 3 means very different things on a symmetric metric and a long-tailed one. Transform first (log, Box-Cox), or use robust scores based on the median and MAD.
+- **Using the Normal approximation for small counts or rare rates.** Check np ≥ 10 and n(1−p) ≥ 10 first (see the [Binomial detour](binomial.qmd)).
+- **Standardising with statistics from the whole dataset.** Fit the mean and SD on the training data only, or test-set information leaks into the model.
+
+## The story behind it
+
+Picture a Galton board: a ball falls through rows of pins and bounces left or right at each one. Its final position is the sum of many independent ±1 steps, so it's a Binomial. With enough rows, the pile at the bottom forms a bell curve.
+
+That's the **Central Limit Theorem** in its simplest form. It holds far more generally: add up (or average) many independent values from *almost any* distribution with a finite variance, and the result is approximately Normal.
+
+```{python}
+#| label: fig-clt
+#| fig-cap: "Averages of skewed payment amounts. Each panel shows 20,000 averages of n payments drawn from the log-normal fit. The raw amounts are far from Normal, but their averages get closer as n grows, and slower than the 'n = 30' rule promises."
+rng = np.random.default_rng(11)
+fig, axes = plt.subplots(1, 4, figsize=(9, 2.6))
+for ax, n in zip(axes, (1, 5, 30, 200)):
+    means = logn.rvs((20000, n), random_state=rng).mean(axis=1)
+    hi = np.quantile(means, 0.995)
+    ax.hist(means[means <= hi], bins=50, density=True, color="#e4572e", alpha=.85)
+    xs = np.linspace(means.min(), hi, 200)
+    ax.plot(xs, stats.norm(m, s / np.sqrt(n)).pdf(xs), color="#22223b", lw=1.6)
+    ax.set_title(f"n = {n}", fontsize=10); ax.set_yticks([])
+    ax.spines[["top", "right", "left"]].set_visible(False)
+axes[0].set_xlabel("€"); fig.patch.set_alpha(0)
+for ax in axes: ax.set_facecolor("none")
+plt.tight_layout(); plt.show()
+```
+
+## The math
+
+$$
+f(x) = \frac{1}{\sigma\sqrt{2\pi}}\; \exp\!\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)
+$$
+
+::: {.eq-say}
+The density at x drops off with the squared distance from the mean, measured in units of σ. The fraction in front just makes the total area equal 1.
+:::
+
+| Property | Value |
+|---|---|
+| Mean, median and mode | all equal μ |
+| Variance | $\sigma^2$ |
+| Within 1σ / 2σ / 3σ | `{python} pct(within[1])` / `{python} pct(within[2])` / `{python} pct(within[3])` |
+| Standardising | $Z = (X - \mu)/\sigma \sim N(0, 1)$ |
+| Sum of independent Normals | Normal, with the means and the variances added |
+| $e^X$ | Log-normal |
+
+**The Central Limit Theorem.** If $X_1, \dots, X_n$ are independent draws from a distribution with mean μ and finite variance σ², then for large n:
+
+$$
+\bar X \;\approx\; N\!\left(\mu,\; \frac{\sigma^2}{n}\right)
+$$
+
+::: {.eq-say}
+The average of n draws is approximately Normal, centred on the true mean, with a spread that shrinks like σ divided by the square root of n.
+:::
+
+That $\sigma/\sqrt{n}$ is the **standard error**, the number behind every confidence interval and A/B test.
+
+::: {.callout-note collapse="true"}
+## Why does the √n matter so much?
+To halve the standard error, you need **four times** the data. To cut it by 10, you need 100 times the data. This is why A/B tests for small effects need huge samples, and why a benchmark of 200 examples can't separate two models that are 1 point apart.
+:::
+
+## Play with it
+
+Watch the CLT happen. Each run draws 4,000 samples of size n from the skewed payment distribution and plots their averages. The dark curve is the Normal that the CLT predicts.
+
+```{ojs}
+//| echo: false
+viewof n = Inputs.range([1, 300], {value: 5, step: 1, label: "Payments per average (n)"})
+```
+
+```{ojs}
+//| echo: false
+mu_l = Math.log(40) - Math.log(1 + 60 ** 2 / 40 ** 2) / 2
+sg_l = Math.sqrt(Math.log(1 + 60 ** 2 / 40 ** 2))
+means = {
+  const draw = d3.randomLogNormal(mu_l, sg_l);
+  return Array.from({length: 4000}, () => { let t = 0; for (let i = 0; i < n; i++) t += draw(); return t / n; });
+}
+se = 60 / Math.sqrt(n)
+hi = d3.quantile(means, 0.995)
+clipped = means.filter(v => v <= hi)
+curve = d3.range(Math.max(0, 40 - 4 * se), hi, (hi - Math.max(0, 40 - 4 * se)) / 200).map(x => ({x, y: Math.exp(-((x - 40) ** 2) / (2 * se * se)) / (se * Math.sqrt(2 * Math.PI))}))
+hist = d3.bin().thresholds(60)(clipped).map(b => ({x1: b.x0, x2: b.x1, y: b.length / (means.length * (b.x1 - b.x0))}))
+Plot.plot({
+  height: 300, marginLeft: 50,
+  x: {label: "Average payment (€)"}, y: {label: "Density", grid: true},
+  marks: [
+    Plot.rectY(hist, {x1: "x1", x2: "x2", y: "y", fill: "#e4572e", fillOpacity: 0.8}),
+    Plot.line(curve, {x: "x", y: "y", stroke: "#22223b", strokeWidth: 2}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+md`Skewness of the averages: **${(d3.mean(means.map(v => ((v - d3.mean(means)) / d3.deviation(means)) ** 3))).toFixed(2)}** (a Normal has 0). Standard error σ/√n = **€${se.toFixed(2)}**.`
+```
+
+## How to check if your data is Normal
+
+::: {.callout-important icon="false"}
+## 🔍 The normality checklist
+
+**1. Plot it first.** A histogram shows skew and multiple peaks, but the **Q–Q plot** is the real test. It plots your sorted values against what a Normal would give. Normal data falls on a straight line. A curve means skew, and an S-shape means fat or thin tails.
+
+**2. Ask what generates the data.** Is it a sum or average of many things (likely Normal), a positive amount that grows multiplicatively (log-normal), or a count (Poisson or Binomial)? The story beats any test.
+
+**3. Look at skewness and the tails.** Compare the mean and the median: the payments here have a median of €`{python} f"{median_l:.0f}"` against a mean of €`{python} m`. That gap alone rules out a Normal.
+
+**4. Use formal tests carefully.** Shapiro–Wilk and similar tests reject tiny, harmless departures when n is large, and miss big ones when n is small. Treat them as a supplement to the plot, never a replacement.
+
+**5. Then decide what to do.** Model log(x), switch to a log-normal, Gamma or t distribution, use robust statistics (median, MAD), or bootstrap your intervals instead of relying on Normal formulas.
+:::
+
+```{python}
+#| label: fig-qq
+#| fig-cap: "Q–Q plots of 2,000 simulated payments. Raw amounts curve sharply away from the line (right skew). Their logarithms sit on it, because this data is log-normal."
+rng = np.random.default_rng(5)
+x = logn.rvs(2000, random_state=rng)
+fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
+for ax, data, title in ((axes[0], x, "Raw amounts"), (axes[1], np.log(x), "log(amount)")):
+    (osm, osr), (slope, icpt, _) = stats.probplot(data, dist="norm")
+    ax.scatter(osm, osr, s=6, color="#e4572e", alpha=.6)
+    ax.plot(osm, slope * osm + icpt, color="#22223b", lw=1.5)
+    ax.set_title(title, fontsize=10); ax.set_xlabel("Normal quantiles")
+    ax.spines[["top", "right"]].set_visible(False); ax.set_facecolor("none")
+axes[0].set_ylabel("Sample values"); fig.patch.set_alpha(0)
+plt.tight_layout(); plt.show()
+```
+
+## Family tree
+
+```{mermaid}
+flowchart LR
+  BIN[Binomial] -->|n large| N((Normal))
+  P[Poisson] -->|λ large| N
+  ANY[Averages of almost anything] -->|CLT| N
+  N -->|exponentiate| LN[Log-normal]
+  N -->|sum of k squared standard Normals| CHI[Chi-squared]
+  N -->|divide by √ chi-squared / k| T[Student t]
+  click BIN "binomial.html"
+  click P "poisson.html"
+```
+
+## Test yourself
+
+::: {.callout-tip icon="false"}
+## ✍️ Aline's turn
+Write two or three interview-style questions with folded answers. Here's one to copy as a template:
+:::
+
+::: {.callout-note collapse="true"}
+## Q: Transaction amounts are heavily skewed. Can you still use a z-test to compare average spend between two groups?
+Often yes, because the test is about the *averages*, and the CLT makes averages approximately Normal when the samples are large enough. But "large enough" depends on the skew. With very skewed data, check by simulation or bootstrap, or compare on the log scale or with a non-parametric test. And remember a test on log(amount) compares geometric means, not arithmetic means.
+:::
+
+## Watch and read
+
+- [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) by 3Blue1Brown: a beautiful visual explanation of why sums turn into bell curves.
+- [Normal probability plot](https://itl.nist.gov/div898/handbook/eda/section3/normprpl.htm) in the NIST/SEMATECH e-Handbook of Statistical Methods: how to read a Q–Q plot, with example shapes for skewed and fat-tailed data.
+- [Probabilities of probabilities](https://www.youtube.com/playlist?list=PLZHQObOWTQDOjmo3Y6ADm0ScWAlEXf-fp) by 3Blue1Brown: the Binomial side of the family tree, and how it approaches the bell curve.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+"We have millions of transactions, so by the Central Limit Theorem they're Normal."
+
+Let's check. Payments average €`{python} m`, with SD €`{python} s`.
+If they really were Normal, `{python} pct(p_neg, 0)` of payments would be negative, and a €400 payment would be a one-in-`{python} f"{1/p400_n/1e9:.0f}"`-billion event.
+In real, skewed data, it's about one in `{python} f"{1/p400_l:.0f}"`.
+
+The CLT is about averages, not raw data. Average enough payments and the average becomes bell-shaped. The payments themselves never do.
+
+And "n = 30 is enough"? With data this skewed, the average of 30 payments is still visibly lopsided.
+
+Before you assume a bell curve: plot a Q–Q plot, compare the mean and median, and ask what process created the numbers.
 :::
