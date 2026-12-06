@@ -1,7 +1,327 @@
 ---
-title: "Coming soon: The Bernoulli Distribution"
+title: "Detour No. 3: The Bernoulli Distribution"
+subtitle: "One yes/no question, and why it sits underneath every classifier you've ever trained."
+description: "Bernoulli distribution: intuition, classification, log loss, calibration, the accuracy paradox, and traps."
+resources:
+  - stickers/*.png
 ---
-::: {.callout-note}
-## Coming soon
-This page is next in line. In the meantime, see [Poisson](poisson.qmd) for what a finished page looks like.
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=1): return f"{100*x:.{d}f}%"
+
+p_fraud = 0.002
+acc_never = 1 - p_fraud                       # accuracy of "never flag fraud"
+H = -(p_fraud*np.log(p_fraud) + (1-p_fraud)*np.log(1-p_fraud))   # log loss of predicting the base rate
+ll_half = np.log(2)                           # log loss of always predicting 0.5
+n_rel10 = (1 - p_fraud) / (p_fraud * 0.10**2) # n for a 10% relative standard error
+
+# calibration example: a segment whose true rate is 70%
+def logloss(true_p, q): return -(true_p*np.log(q) + (1-true_p)*np.log(1-q))
+ll_cal, ll_over = logloss(0.7, 0.7), logloss(0.7, 0.95)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+_ps = np.round(np.arange(0.1, 0.91, 0.1), 1)
+_v = _ps * (1 - _ps)
+_bars = "".join(
+    f'<div class="ig-bar{" ig-top" if abs(p-0.5)<1e-9 else ""}" style="height:{100*v/0.25:.1f}%" title="p = {p:.1f}: variance {v:.2f}"><span>{p:.1f}</span></div>'
+    for p, v in zip(_ps, _v))
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Probability Detours · Detour No. 3</div>
+      <div class="ig-name ig-name-long">Bernoulli</div>
+      <div class="ig-sub">distribution</div>
+      <div class="ig-tag">Yes or no</div>
+      <p class="ig-q">Will this one thing happen, or not?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/penguin-bernoulli.png" alt="Cartoon penguin holding a tick and a cross">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">The question</div>
+      <svg viewBox="0 0 200 60" class="ig-line" aria-hidden="true">
+        <g stroke="#161310" stroke-width="3">
+          <circle cx="40" cy="30" r="22" fill="#ff6b1a"/><circle cx="120" cy="30" r="22" fill="#fffaf2"/>
+        </g>
+        <path d="M30 30 l7 8 l14 -16" stroke="#161310" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M111 21 l18 18 M129 21 l-18 18" stroke="#161310" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <p><b>One trial, two outcomes</b>: 1 for yes, 0 for no. Did this user convert? Is this payment fraud?</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">One knob</div>
+      <div class="ig-knobs">p</div>
+      <p>The chance of a 1. That's the whole distribution. Every classifier is trying to estimate it.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The fingerprint</div>
+      <div class="ig-eq">mean = <span class="ig-l">p</span><br>variance = <span class="ig-l">p(1−p)</span></div>
+      <p>The variance can never go above <b>0.25</b>.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">Uncertainty peaks at <span class="ig-l">p</span> = 0.5</div>
+      <div class="ig-chart">{_bars}</div>
+      <p>Variance <span class="ig-l">p(1−p)</span> for each value of <span class="ig-l">p</span>. A 50/50 call is the hardest to predict. A rare event is easy to predict and hard to <b>measure</b>.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">The building block</div>
+      <p>Add up <b>n</b> of them and you get a <b>Binomial</b>. Count trials until the first 1 and you get a <b>Geometric</b>. Let <span class="ig-l">p</span> depend on features and you get <b>logistic regression</b>.</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>When fraud is {pct(p_fraud)} of payments, a model that <b>never</b> flags anything is <b>{pct(acc_never)} accurate</b> and catches nothing. Judge Bernoulli predictions by how well they estimate <span class="ig-l">p</span>, not by accuracy.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+Fraud is **`{python} pct(p_fraud)`** of your card payments. A new model scores **`{python} pct(acc_never)` accuracy** on the test set. Impressive?
+A model that answers "not fraud" to every single payment gets exactly that score, and catches **zero** fraud.
+The fix starts with remembering what each label really is: one draw from a **Bernoulli**.
+:::
+
+## The intuition
+
+> **A Bernoulli is a single yes/no trial**: it's 1 with probability p and 0 with probability 1 − p.
+
+It's the simplest distribution there is: one coin flip, possibly unfair. But every binary label in your data (converted, defaulted, churned, clicked, fraud) is a Bernoulli outcome. Every binary classifier is a machine for estimating its p.
+
+```{mermaid}
+flowchart TD
+  A[What does one row record?] --> B{How many possible outcomes?}
+  B -->|more than two| C[Categorical]
+  B -->|exactly two: yes/no| D{Same p for every row?}
+  D -->|yes| BER[Bernoulli ✓]
+  D -->|no, p depends on features| LR["Bernoulli with p = f(features):<br/>logistic regression, boosting"]
+  BER --> E{Adding up many rows?}
+  E -->|count the yeses in n tries| BIN[Binomial]
+  E -->|count tries until the first yes| GEO[Geometric]
+```
+
+## On the job
+
+You use the Bernoulli every day, even when nobody says the word:
+
+- **Every binary classifier.** Fraud models, credit scoring, churn prediction and spam filters all model a Bernoulli outcome. Logistic regression is literally "Bernoulli with p = sigmoid(features)". Binary cross-entropy (log loss) is the Bernoulli negative log-likelihood.
+- **Rates are averages of Bernoullis.** The mean of a 0/1 column is your estimate of p. Every conversion rate, default rate and click-through rate is one.
+- **A/B tests.** Each user in a conversion experiment is one Bernoulli trial. The test compares two p's.
+- **Bandits and personalisation.** Thompson sampling keeps a Beta distribution over each option's p and updates it after every Bernoulli outcome. It's the standard way to choose between offers or banners while still learning.
+- **LLM evals.** "Did the model get this question right?" is a Bernoulli outcome. A benchmark score is an estimate of p, with all the uncertainty that brings (see the [Binomial detour](binomial.qmd#confidence-intervals-for-a-rate)).
+
+::: {.callout-warning}
+## What happens if you treat a yes/no outcome the wrong way?
+
+| Mistake | What goes wrong |
+|---|---|
+| **Judging rare events by accuracy** | With `{python} pct(p_fraud)` fraud, "never flag" is `{python} pct(acc_never)` accurate. Accuracy rewards ignoring the minority class. Use precision and recall, PR-AUC and log loss instead. |
+| **Fitting a straight line to 0/1** | Linear regression on a binary target (the "linear probability model") can predict probabilities below 0 or above 1. Its errors can't have constant variance either, because the variance p(1−p) changes with p. |
+| **Training with squared error instead of log loss** | Squared error barely punishes a confident wrong answer. Log loss punishes it heavily, which pushes the model towards honest probabilities. |
+| **Trusting scores as probabilities** | A score of 0.9 only means "90% chance" if the model is **calibrated**. Downsampling, boosting and many neural nets distort the scale. Pricing, risk limits and expected-loss calculations are then off. |
+| **Assuming rows are independent** | Many transactions from one fraudster aren't independent Bernoulli trials. Random train/test splits leak information between rows. Split by customer instead. |
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"It's too simple to matter."** It's the atom of classification. Logistic regression, log loss, calibration, A/B tests on conversion and bandits are all built from Bernoulli trials.
+- **"A 0.9 score means a 90% chance."** Only for a calibrated model. Check with a reliability curve: group predictions into bins and compare the average score with the actual share of 1s.
+- **"Rare events are easy because their variance is small."** The variance p(1−p) is small, but it's large *relative to p*. To estimate a 0.2% fraud rate to within ±10% (one standard error), you need about `{python} f"{n_rel10:,.0f}"` transactions.
+- **"p = 0.5 is the boring case."** It's the hardest case: variance is at its maximum (0.25) and every prediction is a coin flip.
+
+**Beginner mistakes**
+
+- **Downsampling the majority class and forgetting to correct.** Training on a 50/50 sample makes the model believe fraud is common. Its scores are then far too high. Re-weight or recalibrate before you use them as probabilities.
+- **Defaulting to a 0.5 threshold.** The best threshold depends on the costs: a missed fraud and a blocked good customer rarely cost the same.
+- **Encoding labels as 1/2 or True/"no".** The mean of a correctly coded 0/1 column *is* the rate. Any other coding breaks that shortcut and confuses some libraries.
+
+## The story behind it
+
+Take any event A: "this payment is fraud", "this user churns next month". Define a variable that is 1 when A happens and 0 otherwise. That's called an **indicator**, and it's a Bernoulli with p = P(A).
+
+This tiny trick connects probability and averages:
+
+$$
+E[\mathbf{1}_A] = 1 \cdot P(A) + 0 \cdot (1 - P(A)) = P(A)
+$$
+
+::: {.eq-say}
+The average of a yes/no indicator equals the probability of the event.
+:::
+
+That's why the mean of a 0/1 column is a probability estimate, and why counting things (Binomial) is just adding up indicators.
+
+## The math
+
+$$
+P(X = x) = p^{x}(1-p)^{1-x}, \qquad x \in \{0, 1\}
+$$
+
+::: {.eq-say}
+The probability of seeing x is p when x is 1, and 1 − p when x is 0. The exponents simply switch the right factor on.
+:::
+
+| Property | Value |
+|---|---|
+| Mean | $p$ |
+| Variance | $p(1-p)$, at most 0.25, when p = 0.5 |
+| Sum of n independent Bernoulli(p) | Binomial(n, p) |
+| Number of trials until the first 1 | Geometric(p) |
+| Conjugate prior for p | Beta(α, β): after k ones in n trials, Beta(α + k, β + n − k) |
+
+**From the likelihood to log loss.** For one observation y with predicted probability $\hat p$, the log-likelihood is $y\log\hat p + (1-y)\log(1-\hat p)$. Flip the sign and you have **binary cross-entropy**:
+
+$$
+\text{log loss} = -\bigl[\,y \log \hat p + (1-y)\log(1-\hat p)\,\bigr]
+$$
+
+::: {.eq-say}
+If the answer was yes, you pay minus the log of the probability you gave to yes. If it was no, you pay minus the log of the probability you gave to no.
+:::
+
+::: {.callout-note collapse="true"}
+## Why is the variance p(1−p)?
+$X$ only takes the values 0 and 1, so $X^2 = X$. That means $E[X^2] = E[X] = p$, and
+
+$$\text{Var}(X) = E[X^2] - E[X]^2 = p - p^2 = p(1-p).$$
+
+As a function of p it's a downward parabola with its peak at p = 0.5, where it equals 0.25.
+:::
+
+## Play with it
+
+Set the base rate p. The left chart shows the distribution. The right one shows where you sit on the uncertainty curve. The panel below compares three ways of predicting.
+
+```{ojs}
+//| echo: false
+viewof p = Inputs.range([0.001, 0.999], {value: 0.05, step: 0.001, label: "Chance of a 1 (p)"})
+```
+
+```{ojs}
+//| echo: false
+pmf = [{x: "0 (no)", prob: 1 - p}, {x: "1 (yes)", prob: p}]
+curve = d3.range(0, 1.0001, 0.01).map(q => ({q, v: q * (1 - q)}))
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+${Plot.plot({height: 240, y: {label: "Probability", percent: true, grid: true, domain: [0, 1]}, x: {label: null},
+  marks: [Plot.barY(pmf, {x: "x", y: "prob", fill: d => d.x.startsWith("1") ? "#e4572e" : "#3a6ea5", tip: true}), Plot.ruleY([0])]})}
+${Plot.plot({height: 240, x: {label: "p", domain: [0, 1]}, y: {label: "Variance p(1−p)", domain: [0, 0.26], grid: true},
+  marks: [Plot.line(curve, {x: "q", y: "v", stroke: "#22223b", strokeWidth: 2}),
+          Plot.dot([{q: p, v: p * (1 - p)}], {x: "q", y: "v", r: 7, fill: "#e4572e"})]})}
+</div>`
+```
+
+```{ojs}
+//| echo: false
+H = -(p * Math.log(p) + (1 - p) * Math.log(1 - p))
+md`| Strategy | Accuracy | Log loss |
+|---|---|---|
+| Always say "no" | **${(100 * Math.max(1 - p, 0)).toFixed(1)}%** | ∞ (one confident miss is infinitely costly) |
+| Always say "50/50" | depends on the threshold | **${Math.log(2).toFixed(3)}** |
+| Always say the base rate p | same as "always no" when p < 0.5 | **${H.toFixed(3)}** |
+
+Knowing the base rate already beats a coin flip on log loss. A real model has to beat **${H.toFixed(3)}** to prove it learned anything beyond the base rate.`
+```
+
+## Calibration: when a score is really a probability
+
+```{python}
+#| label: fig-calib
+#| fig-cap: "Reliability curve for a simulated fraud-style model. Each dot is a bin of predictions. A calibrated model sits on the diagonal, while this overconfident one doesn't."
+rng = np.random.default_rng(3)
+true_p = rng.beta(0.6, 6, 20000)
+y = rng.random(20000) < true_p
+logit = np.log(true_p / (1 - true_p))
+over = 1 / (1 + np.exp(-(1.8 * logit + 1.2)))      # overconfident, shifted scores
+bins = np.linspace(0, 1, 11)
+idx = np.clip(np.digitize(over, bins) - 1, 0, 9)
+mx = [over[idx == b].mean() for b in range(10) if (idx == b).sum() > 50]
+my = [y[idx == b].mean() for b in range(10) if (idx == b).sum() > 50]
+fig, ax = plt.subplots(figsize=(4.6, 4.2))
+ax.plot([0, 1], [0, 1], ls="--", color="#888", label="Perfectly calibrated")
+ax.plot(mx, my, "o-", color="#e4572e", lw=2, label="Overconfident model")
+ax.set_xlabel("Average predicted probability"); ax.set_ylabel("Actual share of 1s")
+ax.spines[["top", "right"]].set_visible(False); ax.legend(frameon=False, loc="upper left")
+fig.patch.set_alpha(0); ax.set_facecolor("none")
+plt.tight_layout(); plt.show()
+```
+
+A model is **calibrated** when, out of all the cases it scores at 0.7, about 70% really are 1s. Log loss cares about this. On a group of cases where the true rate is 70%:
+
+| Prediction | Log loss |
+|---|---|
+| 0.70 (calibrated) | **`{python} f"{ll_cal:.2f}"`** |
+| 0.50 (coin flip) | `{python} f"{ll_half:.2f}"` |
+| 0.95 (overconfident) | `{python} f"{ll_over:.2f}"` |
+
+Being overconfident is *worse than knowing nothing*.
+
+**How to check and fix it.**
+
+- **Plot a reliability curve**, as above (`sklearn.calibration.calibration_curve`), and track the **Brier score** or log loss alongside AUC. AUC only measures ranking, so it can't see calibration problems.
+- **Recalibrate** on held-out data with Platt scaling (a small logistic regression on the scores) or isotonic regression (`CalibratedClassifierCV` in scikit-learn).
+- **If you downsampled** the majority class, correct for it. With a negatives sampling rate s, a predicted odds ratio has to be multiplied by s to get back to the true base rate.
+
+## Family tree
+
+```{mermaid}
+flowchart LR
+  BER((Bernoulli)) -->|sum of n| BIN[Binomial]
+  BER -->|trials until the first 1| GEO[Geometric]
+  BER -->|more than two outcomes| CAT[Categorical]
+  BETA[Beta] -.->|prior for p| BER
+  BER -->|p depends on features| LR[Logistic regression]
+  BIN -->|n large, p small| P[Poisson]
+  click BIN "binomial.html"
+  click P "poisson.html"
+```
+
+## Test yourself
+
+::: {.callout-tip icon="false"}
+## ✍️ Aline's turn
+Write two or three interview-style questions with folded answers. Here's one to copy as a template:
+:::
+
+::: {.callout-note collapse="true"}
+## Q: For which value of p is a Bernoulli variable hardest to predict, and what is its variance there?
+At p = 0.5, where the variance p(1−p) reaches its maximum of 0.25. Any other p is easier to predict, because one outcome is more likely than the other.
+:::
+
+## Watch and read
+
+- [An introduction to the Bernoulli and binomial distributions](https://www.youtube.com/watch?v=3dxZD_RnGGg) by Ben Lambert: the definitions, mean and variance, worked through clearly.
+- [Probabilities of probabilities](https://www.youtube.com/playlist?list=PLZHQObOWTQDOjmo3Y6ADm0ScWAlEXf-fp) by 3Blue1Brown: how to reason about an unknown p, with the Beta distribution. That's the idea behind Thompson sampling.
+- [Probability calibration](https://scikit-learn.org/stable/modules/calibration.html) in the scikit-learn user guide: reliability curves, Platt scaling and isotonic regression, with examples.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+Fraud is `{python} pct(p_fraud)` of your card payments. Your new model is `{python} pct(acc_never)` accurate.
+
+Impressive? A model that says "not fraud" to every single payment gets exactly the same score. It catches nothing.
+
+Every binary label is one draw from a Bernoulli distribution: 1 with probability p, 0 otherwise. A classifier's real job isn't to be "accurate". It's to estimate p well.
+
+So judge it like that:
+→ Log loss: does it beat simply predicting the base rate?
+→ Calibration: when it says 70%, does it happen 70% of the time?
+→ Precision and recall: does it actually find the rare 1s?
+
+The simplest distribution in statistics is also the one hiding under every classifier you've ever trained.
 :::

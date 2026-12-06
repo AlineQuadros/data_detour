@@ -30,7 +30,7 @@ website:
           href: distributions/index.qmd
         - section: "Distributions"
           contents:
-            - text: "Bernoulli (coming soon)"
+            - text: "No. 3 · Bernoulli"
               href: distributions/bernoulli.qmd
             - text: "No. 2 · Binomial"
               href: distributions/binomial.qmd
