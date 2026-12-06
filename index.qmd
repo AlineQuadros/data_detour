@@ -39,7 +39,7 @@ resources:
   <div class="trail-leg trail-prob">
     <div class="trail-h"><a href="distributions/index.html">Probability Detours</a></div>
     <p>The lake: distributions, random variables, probability.</p>
-    <ul><li><a href="distributions/poisson.html">No. 1 · Poisson</a></li><li><a href="distributions/binomial.html">No. 2 · Binomial</a></li><li><a href="distributions/bernoulli.html">No. 3 · Bernoulli</a></li><li><a href="distributions/normal.html">No. 4 · Normal</a></li><li><span>Random variables</span> <em class="soon">soon</em></li><li><span>Probability</span> <em class="soon">soon</em></li></ul>
+    <ul><li><a href="distributions/poisson.html">No. 1 · Poisson</a></li><li><a href="distributions/binomial.html">No. 2 · Binomial</a></li><li><a href="distributions/bernoulli.html">No. 3 · Bernoulli</a></li><li><a href="distributions/normal.html">No. 4 · Normal</a></li><li><a href="distributions/lognormal.html">No. 5 · Log-normal</a></li><li><span>Random variables</span> <em class="soon">soon</em></li><li><span>Probability</span> <em class="soon">soon</em></li></ul>
   </div>
   <div class="trail-leg trail-stats">
     <div class="trail-h"><a href="statistics/index.html">Statistics Detours</a></div>
@@ -85,10 +85,12 @@ flowchart LR
   Bin -->|n large| N[Normal]
   P -->|λ large| N
   P -->|rate varies| NB[Negative Binomial<br/>bursty counts]
+  N -->|exponentiate| LN[Log-normal<br/>things that multiply]
   click B "distributions/bernoulli.html"
   click Bin "distributions/binomial.html"
   click P "distributions/poisson.html"
   click N "distributions/normal.html"
+  click LN "distributions/lognormal.html"
 ```
 
-**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd) · [No. 4: The Normal Distribution](distributions/normal.qmd)
+**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd) · [No. 4: The Normal Distribution](distributions/normal.qmd) · [No. 5: The Log-Normal Distribution](distributions/lognormal.qmd)

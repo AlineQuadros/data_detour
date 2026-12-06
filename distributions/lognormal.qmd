@@ -1,0 +1,371 @@
+---
+title: "Detour No. 5: The Log-Normal Distribution"
+subtitle: "What you get when things multiply instead of add, and why the average payment isn't a typical one."
+description: "Log-normal distribution: intuition, payment amounts and loss severity, mean vs median, the back-transform trap, how to detect it, and the math."
+image: stickers/lognormal-curve.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+
+# The same card payments as Detour No. 4: mean 40, SD 60
+m, s = 40, 60
+s2 = np.log(1 + s**2 / m**2)
+sg = np.sqrt(s2)                      # sigma of log(amount)
+mu = np.log(m) - s2 / 2               # mu of log(amount)
+logn = stats.lognorm(sg, scale=np.exp(mu))
+naive = stats.norm(m, s)
+
+median = np.exp(mu)
+mode = np.exp(mu - s2)
+below_mean = logn.cdf(m)
+top10 = stats.norm.sf(stats.norm.ppf(0.9) - sg)   # share of volume from the top 10% of payments
+top1 = stats.norm.sf(stats.norm.ppf(0.99) - sg)
+gsd = np.exp(sg)                                   # multiplicative standard deviation
+
+# Back-transform trap: exp(mean of logs) is the median, not the mean
+retrans = np.exp(s2 / 2)
+short = 1 - 1 / retrans
+
+# Normal 3-sigma line vs reality
+thr = m + 3 * s
+p_thr_n, p_thr_l = naive.sf(thr), logn.sf(thr)
+p_neg = naive.cdf(0)
+p95, p99 = logn.ppf(0.95), logn.ppf(0.99)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+_edges = np.arange(0, 161, 10)
+_p = np.diff(logn.cdf(_edges)); _mx = _p.max()
+_bars = "".join(
+    f'<div class="ig-bar{" ig-top" if hi <= m else ""}" style="height:{100*v/_mx:.1f}%" title="€{lo}–{hi}: {100*v:.1f}% of payments"><span>{lo if lo % 20 == 0 else ""}</span></div>'
+    for lo, hi, v in zip(_edges[:-1], _edges[1:], _p))
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Probability Detours · Detour No. 5</div>
+      <div class="ig-name ig-name-long">Log-normal</div>
+      <div class="ig-sub">distribution</div>
+      <div class="ig-tag">The multiplier</div>
+      <p class="ig-q">What happens when many small, independent effects multiply?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/lognormal-curve.png" alt="A right-skewed curve with the mode, median and mean marked, in that order from left to right">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">The question</div>
+      <p>A <b>positive amount</b> with a long right tail: payment sizes, balances, incomes, loan amounts, loss sizes, waiting times.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Two knobs, on the log scale</div>
+      <div class="ig-knobs">μ <small>&amp;</small> σ</div>
+      <p>They are the mean and SD of <b>log(x)</b>, not of x. <b>e<sup>μ</sup></b> is the median. <b>σ</b> sets how skewed it is.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The fingerprint</div>
+      <div class="ig-eq">mode &lt; median &lt; mean</div>
+      <p>For our payments: €{mode:.0f} &lt; €{median:.0f} &lt; €{m}. Take logs and you get a perfect bell curve.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">The shape, in €10 buckets</div>
+      <div class="ig-chart">{_bars}</div>
+      <p>Most payments are small, a few are huge. <b>{pct(below_mean)}</b> of payments are below the average, and the top 10% carry <b>{pct(top10)}</b> of the money.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">The superpower</div>
+      <p>Take <b>logs</b> and it becomes Normal, so every Normal tool works again. Multiply many positive factors and the CLT makes the <b>product</b> log-normal.</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>Model log(amount), exponentiate the prediction, and you get the <b>median</b>, not the mean. Forecast payment volume that way and you come up <b>{pct(short)} short</b>.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+Same card payments as [Detour No. 4](normal.qmd): they average **€`{python} m`**, with a standard deviation of **€`{python} s`**.
+Yet **`{python} pct(below_mean)` of payments are below average**, the typical payment is only **€`{python} f"{median:.0f}"`**, and the top 10% of payments carry **`{python} pct(top10)` of all the money**.
+And if you model log(amount) and exponentiate back, your volume forecast comes up **`{python} pct(short)` short**.
+:::
+
+## The intuition
+
+> **The log-normal distribution is what you get when many small, independent effects multiply.** Its logarithm is Normal. The values themselves are positive, pile up on the small side, and have a long tail of large ones.
+
+The [Normal](normal.qmd) is the shape of *sums*. The log-normal is the shape of *products*. A balance that grows by a few percent here and shrinks by a few percent there, a price that compounds, a basket that is "number of items × price per item × how hungry you were": each of these is a chain of multiplications. Logs turn products into sums, so the log of the result is Normal, and the result itself is log-normal.
+
+That's also why it can't go negative. You can multiply a positive number by as many positive factors as you like, and it stays positive.
+
+```{mermaid}
+flowchart TD
+  A[A positive, continuous amount] --> B{Does it grow or shrink<br/>by percentages, ×, ÷?}
+  B -->|yes, multiplicative| C{Is log x roughly<br/>symmetric and bell-shaped?}
+  C -->|yes| LN[Log-normal ✓]
+  C -->|no, still right-skewed| P{Tail straight on a<br/>log-log survival plot?}
+  P -->|yes| PA[Pareto / power law]
+  P -->|no| G[Gamma or Weibull]
+  B -->|no, additive and symmetric| N[Normal]
+  A --> Z{Lots of exact zeros?}
+  Z -->|yes| H[Hurdle model:<br/>P of zero × log-normal for the rest]
+```
+
+## On the job
+
+- **Payment and transaction amounts.** Fraud and spend-anomaly rules work far better on log(amount). A per-customer z-score on the log scale says "this payment is 5× what they usually spend", which is what you actually mean.
+- **Loan amounts, incomes and balances.** Affordability and credit-limit models usually regress on log(income) and log(balance). With both sides on the log scale, coefficients read as elasticities: the % change in the limit for a 1% change in income.
+- **Operational risk and insurance severity.** The classic Loss Distribution Approach models *how often* losses happen with a [Poisson](poisson.qmd) and *how big* each one is with a log-normal, then simulates the yearly total. The log-normal is one of the most common choices for the severity part.
+- **Asset prices.** Black–Scholes and geometric Brownian motion assume prices are log-normal, because log-returns add up over time. Real returns have fatter tails than that, which is exactly where the model gets into trouble.
+- **Durations and latency.** Time to resolve a support ticket, time to repay, API response times. These are skewed, so service targets are set on the p95 or p99, not the mean.
+- **Regression on skewed targets.** Predicting spend, customer lifetime value or claim size? Modelling log(target) tames the giant values, and the RMSLE metric is literally RMSE on the log scale. Just remember to back-transform correctly (see below).
+
+::: {.callout-warning}
+## What happens if you pick the wrong distribution?
+
+| The choice | What goes wrong |
+|---|---|
+| **Assume Normal instead** | `{python} pct(p_neg)` of payments come out negative. A payment above €`{python} thr` (the "3σ" line) should be a 1-in-`{python} f"{1/p_thr_n:.0f}"` event. In log-normal data it's 1 in `{python} f"{1/p_thr_l:.0f}"`, so your anomaly rule fires about `{python} f"{p_thr_l/p_thr_n:.0f}"`× more often than you planned. |
+| **Exponentiate the predicted log as "the mean"** | You get the median. Totals, budgets and volume forecasts come out `{python} pct(short)` too low with these payments, because the mean is $e^{\sigma^2/2} =$ `{python} f"{retrans:.2f}"`× the median. |
+| **Log-normal when the tail is really Pareto** | The two look alike in the body of the data and part ways far out in the tail. A log-normal fitted to large-loss or large-exposure data can understate the 1-in-1,000-year loss, so capital comes out too thin. |
+| **Log-normal when the data has zeros** | log(0) is −∞. Dormant accounts, months with no spend and claims paid at zero break the fit. Patching with log(x + 1) quietly changes the model. |
+| **Report "€`{python} m` ± €`{python} s`"** | Mean ± SD implies a symmetric range that dips below zero. "€`{python} f"{median:.0f}"` ×/÷ `{python} f"{gsd:.1f}"`" (median times or divided by the multiplicative SD) describes the same data honestly. |
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"μ and σ are the mean and standard deviation of my data."** They're the mean and SD of **log(x)**. For our payments, μ = `{python} f"{mu:.2f}"` and σ = `{python} f"{sg:.2f}"`, while the data has mean €`{python} m` and SD €`{python} s`. $e^\mu$ = €`{python} f"{median:.0f}"` is the median.
+- **"Average the logs, exponentiate, and you have the average."** You have the **geometric mean**, which for a log-normal is the median. It's always below the arithmetic mean, and the gap grows fast with σ.
+- **"Log-normal means heavy-tailed, like a power law."** It's skewed with a long tail, but every moment (mean, variance, skewness...) is finite. A Pareto tail is heavier still. Over a few orders of magnitude the two are hard to tell apart, and the difference is all in the extremes.
+- **"Take logs of any skewed data and it becomes Normal."** Only if it really is log-normal. Gamma-like data becomes *left*-skewed after a log, and a mix of customer segments stays lumpy.
+
+**Beginner mistakes**
+
+- **Feeding the data's mean and SD into the library.** `np.random.lognormal(mean=40, sigma=60)` does not give payments around €40. Its `mean` and `sigma` are μ and σ of the log, so you'd get numbers around $e^{40}$. In SciPy it's `stats.lognorm(s=σ, scale=exp(μ))`. To start from a mean m and SD s, use σ² = ln(1 + s²/m²) and μ = ln m − σ²/2.
+- **Fitting with a free location.** `stats.lognorm.fit(x)` fits a third "shift" parameter by default and often lands somewhere strange. Use `stats.lognorm.fit(x, floc=0)`, which is the same as fitting a Normal to log(x).
+- **Comparing two groups on log(spend) and reporting a difference in averages.** A t-test on logs compares geometric means (medians, for log-normal data). That's often the better question, but say so, and turn the difference into a ratio: a log difference of 0.1 is about +10.5%.
+- **Removing "outliers" from the long tail.** In log-normal data, the big values are expected, and they're usually where the money is: here the top 1% of payments carry `{python} pct(top1)` of the volume.
+
+## The story behind it
+
+Imagine 2,000 savings balances that all start at €1,000. Every month, each one grows or shrinks by a random percentage, up to about 10%: a deposit, a withdrawal, some interest. After 10 years (120 months), each balance is €1,000 multiplied by 120 random factors.
+
+The *log* of each balance is log(1,000) plus the sum of 120 small random log-factors. By the Central Limit Theorem, that sum is Normal. So the balances themselves are log-normal. This is the **multiplicative Central Limit Theorem**: multiply many positive, independent factors, and the product drifts towards a log-normal.
+
+```{python}
+#| label: fig-story
+#| fig-cap: "2,000 savings balances, each changed by a random −10% to +12% every month for 10 years. Left: the balances are right-skewed, with the mean pulled above the median by a few lucky ones. Right: their logarithms form a bell curve."
+rng = np.random.default_rng(7)
+factors = rng.uniform(0.90, 1.12, size=(2000, 120))
+bal = 1000 * factors.prod(axis=1)
+fig, axes = plt.subplots(1, 2, figsize=(8.5, 3))
+ax = axes[0]
+ax.hist(bal[bal <= np.quantile(bal, 0.99)], bins=60, color="#e4572e", alpha=.85)
+ax.axvline(np.median(bal), color="#1f4fd8", lw=2, label=f"median €{np.median(bal):,.0f}")
+ax.axvline(bal.mean(), color="#22223b", lw=2, ls="--", label=f"mean €{bal.mean():,.0f}")
+ax.legend(frameon=False, fontsize=8); ax.set_xlabel("Balance after 10 years (€), top 1% not shown"); ax.set_title("Balances", fontsize=10)
+ax = axes[1]
+lb = np.log(bal)
+ax.hist(lb, bins=60, density=True, color="#e4572e", alpha=.85)
+xs = np.linspace(lb.min(), lb.max(), 200)
+ax.plot(xs, stats.norm(lb.mean(), lb.std()).pdf(xs), color="#22223b", lw=1.6)
+ax.set_xlabel("log(balance)"); ax.set_title("log(balances)", fontsize=10)
+for a in axes:
+    a.set_yticks([]); a.spines[["top", "right", "left"]].set_visible(False); a.set_facecolor("none")
+fig.patch.set_alpha(0); plt.tight_layout(); plt.show()
+```
+
+The same story explains incomes (raises are percentages), city sizes, the size of a company's invoices, and how long a ticket takes to resolve (every hand-off multiplies the wait).
+
+## The math
+
+If $\log X \sim N(\mu, \sigma^2)$, then $X$ is log-normal, with density
+
+$$
+f(x) = \frac{1}{x\,\sigma\sqrt{2\pi}}\; \exp\!\left(-\frac{(\ln x-\mu)^2}{2\sigma^2}\right), \qquad x > 0
+$$
+
+::: {.eq-say}
+It's the Normal density applied to ln x, with an extra 1/x in front. That 1/x squeezes the small values together and stretches the large ones out, which is where the long right tail comes from.
+:::
+
+| Property | Value | Our payments |
+|---|---|---|
+| Median | $e^{\mu}$ | €`{python} f"{median:.2f}"` |
+| Mean | $e^{\mu + \sigma^2/2}$ | €`{python} m` |
+| Mode | $e^{\mu - \sigma^2}$ | €`{python} f"{mode:.2f}"` |
+| Variance | $(e^{\sigma^2}-1)\,e^{2\mu+\sigma^2}$ | €`{python} s`² |
+| Coefficient of variation (SD ÷ mean) | $\sqrt{e^{\sigma^2}-1}$, depends on σ only | `{python} f"{s/m:.1f}"` |
+| Multiplicative SD | $e^{\sigma}$ | ×/÷ `{python} f"{gsd:.2f}"` |
+| Product of independent log-normals | log-normal: the μs add and the σ²s add | |
+| $X^a$ | log-normal, with $a\mu$ and $|a|\sigma$ | |
+
+**From a mean and SD to μ and σ** (the conversion every beginner needs):
+
+$$
+\sigma^2 = \ln\!\left(1 + \frac{s^2}{m^2}\right), \qquad \mu = \ln m - \frac{\sigma^2}{2}
+$$
+
+::: {.eq-say}
+The spread on the log scale depends only on how big the SD is relative to the mean. The centre on the log scale is the log of the mean, pulled down by half the log-variance.
+:::
+
+::: {.callout-note collapse="true"}
+## Why is the mean $e^{\mu + \sigma^2/2}$ and not $e^{\mu}$?
+Write $X = e^Y$ with $Y \sim N(\mu, \sigma^2)$. The mean of $X$ is $E[e^Y]$, which is the Normal's moment-generating function at 1: $E[e^{tY}] = e^{\mu t + \sigma^2 t^2/2}$, so $E[X] = e^{\mu + \sigma^2/2}$.
+
+The intuition is Jensen's inequality. $e^y$ curves upwards, so the big values of $Y$ gain more than the small values lose when you exponentiate. The average of $e^Y$ ends up above $e^{\text{average of } Y}$, by a factor of $e^{\sigma^2/2}$. With our payments that factor is `{python} f"{retrans:.2f}"`, which is exactly the `{python} pct(short)` shortfall from the hook.
+
+**The fix when you model log(y):** multiply the back-transformed prediction by $e^{\hat\sigma^2/2}$ (if the residuals are Normal), or by the average of $e^{\text{residual}}$ over the training set (Duan's smearing estimate, which doesn't need Normal residuals).
+:::
+
+## Play with it
+
+Move the median and the spread on the log scale. Watch the mean run away from the median as σ grows, while the median stays put.
+
+```{ojs}
+//| echo: false
+viewof med = Inputs.range([5, 100], {value: 22, step: 1, label: "Median payment, e^μ (€)"})
+viewof sig = Inputs.range([0.1, 2], {value: 1.09, step: 0.01, label: "σ (spread of log amount)"})
+```
+
+```{ojs}
+//| echo: false
+mu5 = Math.log(med)
+mean5 = Math.exp(mu5 + sig * sig / 2)
+mode5 = Math.exp(mu5 - sig * sig)
+erf5 = x => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+Phi5 = z => 0.5 * (1 + erf5(z / Math.SQRT2))
+xmax5 = Math.exp(mu5 + 2.33 * sig)
+curve5 = d3.range(xmax5 / 400, xmax5, xmax5 / 400).map(x => ({x, y: Math.exp(-((Math.log(x) - mu5) ** 2) / (2 * sig * sig)) / (x * sig * Math.sqrt(2 * Math.PI))}))
+Plot.plot({
+  height: 300, marginLeft: 50,
+  x: {label: "Payment (€), up to the 99th percentile"}, y: {label: "Density", grid: true},
+  marks: [
+    Plot.areaY(curve5, {x: "x", y: "y", fill: "#e4572e", fillOpacity: 0.8}),
+    Plot.line(curve5, {x: "x", y: "y", stroke: "#22223b", strokeWidth: 2}),
+    Plot.ruleX([mode5], {stroke: "#22223b", strokeDasharray: "3,3"}),
+    Plot.ruleX([med], {stroke: "#1f4fd8", strokeWidth: 2.5}),
+    Plot.ruleX([mean5], {stroke: "#22223b", strokeWidth: 2.5}),
+    Plot.text([{x: mode5, t: "mode"}, {x: med, t: "median"}, {x: mean5, t: "mean"}], {x: "x", text: "t", frameAnchor: "top", dy: 8, dx: 4, textAnchor: "start", fontWeight: "bold"}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+md`Mean **€${mean5.toFixed(2)}**, median **€${med.toFixed(2)}**, mode **€${mode5.toFixed(2)}**. Payments below the mean: **${(100 * Phi5(sig / 2)).toFixed(0)}%**. Share of all money from the top 10% of payments: **${(100 * (1 - Phi5(1.2816 - sig))).toFixed(0)}%**. Exponentiating the average log would under-forecast the total by **${(100 * (1 - Math.exp(-sig * sig / 2))).toFixed(0)}%**.`
+```
+
+## How to tell if your data is log-normal
+
+::: {.callout-important icon="false"}
+## 🔍 The log-normal checklist
+
+**1. Ask what generates the data.** Positive, and built from growth rates, compounding or chains of factors? That's the log-normal story. Built from sums of many small pieces? Look at the [Normal](normal.qmd). Counts? Go to [Poisson](poisson.qmd) or [Binomial](binomial.qmd).
+
+**2. Check for zeros and negatives first.** A log-normal has neither. If 30% of customers spent €0 this month, model "spent anything?" ([Bernoulli](bernoulli.qmd)) and "how much, if so?" separately. That's a hurdle model.
+
+**3. Compare the mean and the median.** For a log-normal, mean ÷ median = $e^{\sigma^2/2}$. A mean well above the median is the first sign of right skew.
+
+**4. Q–Q plot of log(x) against the Normal.** This is the real test. A straight line means log-normal. If the points curve upwards at the top, the log is still right-skewed and the tail is heavier (think Pareto). If they flatten out at the top and droop at the bottom, the log is left-skewed (think Gamma or Weibull).
+
+**5. Look at the tail on a log-log plot.** Plot the share of values above x against x, both on log scales. A Pareto tail is a straight line. A log-normal tail keeps bending downwards. This matters most for losses and large exposures, where the tail is the whole point.
+
+**6. Check across segments.** In log-normal data, the SD grows in proportion to the mean, so the coefficient of variation is roughly the same in every segment (country, product, month). If the SD stays flat while the mean grows, the data is closer to Normal.
+
+**7. Then compare candidates on held-out data.** Fit log-normal, Gamma and Weibull with `floc=0`, compare log-likelihood or AIC, and check the quantiles you care about (p95, p99), not just the average fit.
+:::
+
+```{python}
+#| label: fig-detect
+#| fig-cap: "Two checks. Left: the Q–Q plot of log(amount) for 3,000 simulated payments from the log-normal fit is a straight line. Right: on a log-log survival plot, a Pareto tail with the same median (blue) runs straight, while the log-normal and a Gamma with the same mean and SD (dark) bend down. The Gamma drops fastest: it has the thinnest tail of the three."
+rng = np.random.default_rng(3)
+x = logn.rvs(3000, random_state=rng)
+fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.2))
+ax = axes[0]
+(osm, osr), (slope, icpt, _) = stats.probplot(np.log(x), dist="norm")
+ax.scatter(osm, osr, s=6, color="#e4572e", alpha=.6)
+ax.plot(osm, slope * osm + icpt, color="#22223b", lw=1.5)
+ax.set_title("Q–Q plot of log(amount)", fontsize=10); ax.set_xlabel("Normal quantiles"); ax.set_ylabel("log(amount)")
+ax = axes[1]
+grid = np.logspace(np.log10(median), np.log10(5000), 200)
+gam = stats.gamma(a=(m / s) ** 2, scale=s**2 / m)
+alpha = 1.2; par = stats.pareto(alpha, scale=median / 2 ** (1 / alpha))
+ax.loglog(grid, logn.sf(grid), color="#e4572e", lw=2.5, label="Log-normal")
+ax.loglog(grid, gam.sf(grid), color="#22223b", lw=1.6, ls="--", label="Gamma")
+ax.loglog(grid, par.sf(grid), color="#1f4fd8", lw=2, label="Pareto")
+ax.set_ylim(1e-6, 1); ax.set_xlabel("Payment x (€, log scale)"); ax.set_ylabel("Share above x")
+ax.set_title("Tail on a log-log plot", fontsize=10); ax.legend(frameon=False, fontsize=8)
+for a in axes:
+    a.spines[["top", "right"]].set_visible(False); a.set_facecolor("none")
+fig.patch.set_alpha(0); plt.tight_layout(); plt.show()
+```
+
+## Family tree
+
+```{mermaid}
+flowchart LR
+  N[Normal] -->|exponentiate| LN((Log-normal))
+  LN -->|take logs| N
+  M[Products of many positive factors] -->|multiplicative CLT| LN
+  LN -->|multiply two of them| LN
+  LN -.->|lighter tail alternative| G[Gamma]
+  LN -.->|heavier, power-law tail| PA[Pareto]
+  P[Poisson: how many losses] -->|× log-normal: how big each one| AGG[Yearly total loss]
+  click N "normal.html"
+  click P "poisson.html"
+```
+
+## Test yourself
+
+::: {.callout-tip icon="false"}
+## ✍️ Aline's turn
+Write two or three interview-style questions with folded answers. Here's one to copy as a template:
+:::
+
+::: {.callout-note collapse="true"}
+## Q: You trained a regression on log(transaction amount). To forecast next month's total volume, you exponentiate each prediction and add them up. What's wrong?
+Exponentiating a prediction of log(y) gives the conditional **median** (geometric mean), not the conditional mean, so the total is biased low. With residual variance σ² on the log scale, the mean is $e^{\sigma^2/2}$ times larger: for σ ≈ `{python} f"{sg:.2f}"` that's ×`{python} f"{retrans:.2f}"`. Fix it with that factor (if the residuals are Normal), with Duan's smearing estimate, or by fitting a model for the mean directly, such as a Gamma or Tweedie GLM with a log link.
+:::
+
+## Watch and read
+
+- [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) by 3Blue1Brown: why sums turn into bell curves. Swap "sum" for "sum of logs" and you have the log-normal.
+- [The Log-Normal Distribution](https://academic.oup.com/jrssig/article/14/1/8/7030062) by Eckhard Limpert and Werner Stahel in *Significance* (2017): a short, friendly case for using the log-normal as the default for positive data.
+- [Problems with Using the Normal Distribution, and Ways to Improve Quality and Efficiency of Data Analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC3136454) by the same authors in *PLoS ONE* (2011, free): where the "median ×/÷ multiplicative SD" summary comes from.
+- [Lognormal distribution](https://itl.nist.gov/div898/handbook/eda/section3/eda3669.htm) in the NIST/SEMATECH e-Handbook of Statistical Methods: formulas, shapes and parameter estimation.
+- [Smearing retransformation](https://en.wikipedia.org/wiki/Smearing_retransformation) on Wikipedia: Duan's fix for the back-transform trap.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+Our card payments average €`{python} m`.
+
+So the typical payment is about €`{python} m`? No. It's €`{python} f"{median:.0f}"`.
+`{python} pct(below_mean)` of payments are below average, and the top 10% of payments carry `{python} pct(top10)` of the money.
+
+That's the log-normal distribution: what you get when things multiply instead of add. Balances compound, prices grow by percentages, and the log of the result is a bell curve.
+
+The trap that catches even experienced teams: you model log(amount), exponentiate the prediction, and call it the average. It isn't. It's the median. With data this skewed, your volume forecast comes out `{python} pct(short)` short.
+
+Before you take logs: check for zeros, compare the mean and the median, and remember to back-transform the mean, not just the number.
+:::

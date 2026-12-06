@@ -38,6 +38,8 @@ website:
               href: distributions/poisson.qmd
             - text: "No. 4 · Normal"
               href: distributions/normal.qmd
+            - text: "No. 5 · Log-normal"
+              href: distributions/lognormal.qmd
   page-footer:
     center: "Data Detour by Aline · The concepts worth revisiting"
 
