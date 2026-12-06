@@ -1,5 +1,6 @@
 ---
 pagetitle: "Data Detour"
+description: "Data Detour: fun, correct refreshers on probability, statistics and machine learning concepts, with intuition, real-world uses, traps and the math."
 toc: false
 ---
 

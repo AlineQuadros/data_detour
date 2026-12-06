@@ -1,6 +1,7 @@
 ---
 title: "Statistics Detours"
 subtitle: "Hypothesis testing, confidence intervals and estimators."
+description: "Statistics detours: refreshers on hypothesis testing, confidence intervals and estimators."
 ---
 
 ::: {.editorial}

@@ -1,6 +1,7 @@
 ---
 title: "Model Detours"
 subtitle: "Regression, machine learning and evaluation."
+description: "Model detours: refreshers on regression, machine learning and model evaluation."
 ---
 
 ::: {.editorial}
