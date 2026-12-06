@@ -2,12 +2,55 @@
 pagetitle: "Data Detour"
 description: "Data Detour: fun, correct refreshers on probability, statistics and machine learning concepts, with intuition, real-world uses, traps and the math."
 toc: false
+resources:
+  - images/*
 ---
 
 ```{=html}
-<div class="ig dd-hero">
-  <p class="dd-big">Data <span class="dd-de">De</span><span class="dd-tour">tour</span></p>
-  <p class="dd-tagline">The concepts worth revisiting.</p>
+<figure class="map">
+  <div class="map-frame">
+  <picture>
+    <source srcset="images/data-detour-map.webp" type="image/webp">
+    <img src="images/data-detour-map.jpg" width="1536" height="1024" alt="Illustrated map of Data Detour: a lake of Probability and Distributions, hills of Statistics and Inference, and a mountain of Machine Learning Fundamentals, with a panda hiker holding a map.">
+  </picture>
+  <div class="map-spots">
+    <a class="map-spot map-region map-live" href="statistics/index.html" style="left:21.48%;top:40.04%;width:21.81%;height:15.62%" aria-label="Statistics & Inference"><span class="map-tip">Statistics & Inference</span></a>
+    <span class="map-spot map-topic map-soon" style="left:11.07%;top:49.32%;width:9.64%;height:4.59%" role="img" aria-label="Estimation, coming soon"><span class="map-tip">Estimation · coming soon</span></span>
+    <span class="map-spot map-topic map-soon" style="left:14.19%;top:56.84%;width:13.67%;height:4.88%" role="img" aria-label="Hypothesis testing, coming soon"><span class="map-tip">Hypothesis testing · coming soon</span></span>
+    <span class="map-spot map-topic map-soon" style="left:42.84%;top:51.17%;width:8.07%;height:4.69%" role="img" aria-label="p-values, coming soon"><span class="map-tip">p-values · coming soon</span></span>
+    <span class="map-spot map-topic map-soon" style="left:34.70%;top:56.45%;width:10.22%;height:6.25%" role="img" aria-label="Confidence intervals, coming soon"><span class="map-tip">Confidence intervals · coming soon</span></span>
+    <a class="map-spot map-region map-live" href="ml/index.html" style="left:69.66%;top:20.70%;width:21.48%;height:17.58%" aria-label="Machine Learning Fundamentals"><span class="map-tip">Machine Learning Fundamentals</span></a>
+    <span class="map-spot map-topic map-soon" style="left:67.25%;top:17.38%;width:8.40%;height:6.25%" role="img" aria-label="Supervised learning, coming soon"><span class="map-tip">Supervised learning · coming soon</span></span>
+    <span class="map-spot map-topic map-soon" style="left:87.43%;top:18.36%;width:9.38%;height:5.76%" role="img" aria-label="Unsupervised learning, coming soon"><span class="map-tip">Unsupervised learning · coming soon</span></span>
+    <span class="map-spot map-topic map-soon" style="left:91.34%;top:33.40%;width:7.10%;height:5.86%" role="img" aria-label="Model evaluation, coming soon"><span class="map-tip">Model evaluation · coming soon</span></span>
+    <span class="map-spot map-topic map-soon" style="left:83.20%;top:40.33%;width:9.11%;height:5.27%" role="img" aria-label="Overfitting, coming soon"><span class="map-tip">Overfitting · coming soon</span></span>
+    <a class="map-spot map-region map-live" href="distributions/index.html" style="left:58.46%;top:71.29%;width:21.74%;height:14.84%" aria-label="Probability & Distributions"><span class="map-tip">Probability & Distributions</span></a>
+    <span class="map-spot map-topic map-soon" style="left:48.37%;top:73.05%;width:8.40%;height:4.79%" role="img" aria-label="Probability, coming soon"><span class="map-tip">Probability · coming soon</span></span>
+    <span class="map-spot map-topic map-soon" style="left:47.40%;top:80.86%;width:10.03%;height:7.23%" role="img" aria-label="Random variables, coming soon"><span class="map-tip">Random variables · coming soon</span></span>
+    <a class="map-spot map-topic map-live" href="distributions/poisson.html" style="left:77.67%;top:63.28%;width:8.40%;height:5.27%" aria-label="Poisson"><span class="map-tip">Poisson</span></a>
+    <span class="map-spot map-topic map-soon" style="left:84.18%;top:70.12%;width:8.07%;height:5.27%" role="img" aria-label="Normal, coming soon"><span class="map-tip">Normal · coming soon</span></span>
+    <a class="map-spot map-topic map-live" href="distributions/binomial.html" style="left:84.18%;top:78.91%;width:8.40%;height:5.27%" aria-label="Binomial"><span class="map-tip">Binomial</span></a>
+    <span class="map-spot map-topic map-soon" style="left:77.02%;top:86.23%;width:9.38%;height:5.27%" role="img" aria-label="Bernoulli, coming soon"><span class="map-tip">Bernoulli · coming soon</span></span>
+  </div>
+  </div>
+  <figcaption>The concepts worth revisiting. <span class="map-hint-desk">Click a bubble to start a detour.</span><span class="map-hint-touch">Tap a glowing bubble, or pick a trail below.</span></figcaption>
+</figure>
+<div class="trail">
+  <div class="trail-leg trail-prob">
+    <div class="trail-h"><a href="distributions/index.html">Probability Detours</a></div>
+    <p>The lake: distributions, random variables, probability.</p>
+    <ul><li><a href="distributions/poisson.html">No. 1 · Poisson</a></li><li><a href="distributions/binomial.html">No. 2 · Binomial</a></li><li><span>Bernoulli</span> <em class="soon">soon</em></li><li><span>Normal</span> <em class="soon">soon</em></li><li><span>Random variables</span> <em class="soon">soon</em></li><li><span>Probability</span> <em class="soon">soon</em></li></ul>
+  </div>
+  <div class="trail-leg trail-stats">
+    <div class="trail-h"><a href="statistics/index.html">Statistics Detours</a></div>
+    <p>The hills: testing, intervals, estimators.</p>
+    <ul><li><span>Hypothesis testing</span> <em class="soon">soon</em></li><li><span>p-values</span> <em class="soon">soon</em></li><li><span>Confidence intervals</span> <em class="soon">soon</em></li><li><span>Estimation</span> <em class="soon">soon</em></li></ul>
+  </div>
+  <div class="trail-leg trail-ml">
+    <div class="trail-h"><a href="ml/index.html">Model Detours</a></div>
+    <p>The mountain: models and how to judge them.</p>
+    <ul><li><span>Supervised learning</span> <em class="soon">soon</em></li><li><span>Unsupervised learning</span> <em class="soon">soon</em></li><li><span>Overfitting</span> <em class="soon">soon</em></li><li><span>Model evaluation</span> <em class="soon">soon</em></li></ul>
+  </div>
 </div>
 ```
 
@@ -33,7 +76,7 @@ Each detour is numbered in the order it was published, and every one follows the
 | **Test yourself** | Interview-style questions with hidden answers |
 | **Watch and read** | Hand-picked videos and notes |
 
-## The distribution map
+## How the distributions connect
 
 ```{mermaid}
 flowchart LR
