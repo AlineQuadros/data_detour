@@ -9,6 +9,6 @@
 ## Suggested additions
 - [ ] **"Test yourself" questions on the Poisson page** (Aline's to write, parked for now).
 - [ ] **Remaining distribution pages:** Bernoulli, Binomial, Normal, then Negative Binomial, Exponential, Gamma/Log-normal.
-- [ ] **More stickers:** one mascot pose per page, from the same sticker sheet style.
+- [x] **Mascot stickers** cut for Normal, Binomial, Uniform, Exponential, Geometric, Chi-squared, t and Bernoulli (see stickers-library/README.md).
 - [ ] **Dark mode** for the Playful theme.
 - [ ] **Publish to GitHub Pages:** repo, a GitHub Action that renders Quarto, and a custom domain if wanted.

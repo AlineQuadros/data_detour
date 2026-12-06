@@ -52,7 +52,7 @@ print(f'''
       <div class="ig-tag"><span class="ig-l">k</span> out of <span class="ig-l">n</span></div>
       <p class="ig-q">Out of n tries, how many will succeed?</p>
     </div>
-    <img class="ig-mascot" src="stickers/fish-arrivals.png" alt="Cartoon fish in glasses looking at a cloud of orange dots">
+    <img class="ig-mascot" src="stickers/coin-binomial.png" alt="Cartoon coin in sunglasses flipping another coin">
   </div>
   <div class="ig-grid">
     <div class="ig-card">
