@@ -76,3 +76,9 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
 .ig.dd-hero::before { width: 200px; height: 200px; right: -110px; top: -120px; }
 .ig.dd-hero::after { left: auto; right: 30px; bottom: -130px; }
 @media (max-width: 520px) { .ig.dd-hero { padding-right: 60px; } }
+
+/* Section editorial */
+.editorial { background: #f4e9d8; border-left: 6px solid #ff6b1a; border-radius: 0 1rem 1rem 0; padding: 1.2rem 1.5rem .6rem; margin: 0 0 2rem; }
+.editorial h2 { font-family: "Anton", Impact, sans-serif; text-transform: uppercase; font-weight: 400; margin-top: 0; border-bottom: none; }
+.editorial ul { padding-left: 1.2rem; }
+.editorial li { margin-bottom: .5rem; }
