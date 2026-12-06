@@ -1,4 +1,5 @@
 ---
-title: "Machine learning"
+title: "Model Detours"
+subtitle: "Regression, machine learning and evaluation."
 ---
-Coming up: bias vs variance, why choosing a loss function means choosing a distribution, and the pros and cons of the classic models.
+Coming up: bias vs variance, why choosing a loss function means choosing a distribution, the pros and cons of the classic models, and how to evaluate them honestly.

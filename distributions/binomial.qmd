@@ -1,5 +1,5 @@
 ---
-title: "Binomial"
+title: "Detour No. 2: The Binomial Distribution"
 subtitle: "Counting successes out of n tries, and why loan books blow up when the tries hold hands."
 description: "Binomial distribution: intuition, banking examples, traps, math, confidence intervals, and correlated defaults."
 resources:
@@ -46,7 +46,7 @@ print(f'''
 <div class="ig">
   <div class="ig-hero">
     <div class="ig-title">
-      <div class="ig-kicker">Distribution field notes · No. 2</div>
+      <div class="ig-kicker">Probability Detours · Detour No. 2</div>
       <div class="ig-name">Binomial</div>
       <div class="ig-sub">distribution</div>
       <div class="ig-tag"><span class="ig-l">k</span> out of <span class="ig-l">n</span></div>

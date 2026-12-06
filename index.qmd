@@ -1,10 +1,24 @@
 ---
-title: "Distribution Field Notes"
-subtitle: "Relearning data science, one concept at a time: the theory, when it matters on the job, and the traps."
+pagetitle: "Data Detour"
 toc: false
 ---
 
-These are my notes on the probability and statistics that data scientists use every day and forget every year. Each page follows the same recipe:
+```{=html}
+<div class="ig dd-hero">
+  <p class="dd-big">Data <span class="dd-de">De</span><span class="dd-tour">tour</span></p>
+  <p class="dd-tagline">The concepts worth revisiting.</p>
+</div>
+```
+
+Some concepts you learn once, use every day, and forget every year. Data Detour takes the scenic route back to them: the intuition, where they matter on the job, the traps, and the math, in that order.
+
+The detours come in three themes:
+
+- **[Probability Detours](distributions/index.qmd):** distributions, random variables, probability.
+- **[Statistics Detours](statistics/index.qmd):** hypothesis testing, confidence intervals, estimators.
+- **[Model Detours](ml/index.qmd):** regression, machine learning, evaluation.
+
+Each detour is numbered in the order it was published, and every one follows the same route:
 
 | Section | What you get |
 |---|---|
@@ -18,7 +32,7 @@ These are my notes on the probability and statistics that data scientists use ev
 | **Test yourself** | Interview-style questions with hidden answers |
 | **Watch and read** | Hand-picked videos and notes |
 
-## Where to start
+## The distribution map
 
 ```{mermaid}
 flowchart LR
@@ -33,4 +47,4 @@ flowchart LR
   click N "distributions/normal.html"
 ```
 
-Finished so far: [Poisson](distributions/poisson.qmd) and [Binomial](distributions/binomial.qmd). The others are on their way.
+**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd)

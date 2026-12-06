@@ -1,5 +1,5 @@
 ---
-title: "Bernoulli"
+title: "Coming soon: The Bernoulli Distribution"
 ---
 ::: {.callout-note}
 ## Coming soon

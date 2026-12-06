@@ -5,8 +5,8 @@ project:
     - "*.qmd"
 
 website:
-  title: "Distribution Field Notes"
-  description: "Relearning data science, one concept at a time."
+  title: "Data Detour"
+  description: "The concepts worth revisiting."
   page-navigation: true
   search: true
   navbar:
@@ -14,21 +14,28 @@ website:
       - href: index.qmd
         text: Start here
       - href: distributions/index.qmd
-        text: Distributions
+        text: Probability Detours
       - href: statistics/index.qmd
-        text: Statistics
+        text: Statistics Detours
       - href: ml/index.qmd
-        text: Machine learning
+        text: Model Detours
   sidebar:
-    - title: "Distributions"
+    - title: "Probability Detours"
       contents:
-        - distributions/index.qmd
-        - distributions/bernoulli.qmd
-        - distributions/binomial.qmd
-        - distributions/poisson.qmd
-        - distributions/normal.qmd
+        - text: "All probability detours"
+          href: distributions/index.qmd
+        - section: "Distributions"
+          contents:
+            - text: "Bernoulli (coming soon)"
+              href: distributions/bernoulli.qmd
+            - text: "No. 2 · Binomial"
+              href: distributions/binomial.qmd
+            - text: "No. 1 · Poisson"
+              href: distributions/poisson.qmd
+            - text: "Normal (coming soon)"
+              href: distributions/normal.qmd
   page-footer:
-    center: "Field notes by Aline · built with Quarto"
+    center: "Data Detour by Aline · The concepts worth revisiting"
 
 format:
   html:
@@ -38,6 +45,7 @@ format:
     html-math-method: katex
     code-fold: true
     code-summary: "Show the code"
+    include-after-body: themes/wordmark.html
     smooth-scroll: true
 
 execute:

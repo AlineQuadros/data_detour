@@ -1,11 +1,14 @@
 ---
-title: "Distributions"
+title: "Probability Detours"
+subtitle: "Distributions, random variables and probability."
 ---
 Which distribution fits depends on **what you are counting or measuring**:
 
-| Your target looks like… | Start with | Page |
+| Your target looks like… | Start with | Detour |
 |---|---|---|
-| One yes/no outcome | Bernoulli | [→](bernoulli.qmd) |
-| Successes out of a known number of tries | Binomial | [→](binomial.qmd) |
-| Events in a time window, with no fixed number of tries | Poisson | [→](poisson.qmd) |
-| A continuous value that piles up symmetrically around a mean | Normal | [→](normal.qmd) |
+| One yes/no outcome | Bernoulli | coming soon |
+| Successes out of a known number of tries | Binomial | [No. 2](binomial.qmd) |
+| Events in a time window, with no fixed number of tries | Poisson | [No. 1](poisson.qmd) |
+| A continuous value that piles up symmetrically around a mean | Normal | coming soon |
+
+Random variables, expectation and the rules of probability are coming here too.

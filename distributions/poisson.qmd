@@ -1,5 +1,5 @@
 ---
-title: "Poisson"
+title: "Detour No. 1: The Poisson Distribution"
 subtitle: "Counting rare events in a window of time, and the day the variance betrays you."
 description: "Poisson distribution: intuition, banking examples, traps, math, and how to detect overdispersion."
 resources:
@@ -41,7 +41,7 @@ print(f'''
 <div class="ig">
   <div class="ig-hero">
     <div class="ig-title">
-      <div class="ig-kicker">Distribution field notes · No. 1</div>
+      <div class="ig-kicker">Probability Detours · Detour No. 1</div>
       <div class="ig-name">Poisson</div>
       <div class="ig-sub">distribution</div>
       <div class="ig-tag">Count the unpredictable</div>
