@@ -9,7 +9,7 @@
 ## Suggested additions
 - [ ] **"Test yourself" questions** now live on one page (tests.qmd), grouped by detour. Aline has new ideas for it (parked for now).
 - [ ] **Remaining distribution pages:** Bernoulli, Binomial, Normal and Log-normal are done. Still to do: Negative Binomial, Exponential, Gamma.
-- [ ] **Log-normal mascot sticker.** Detour No. 5 uses a plain curve (distributions/stickers/lognormal-curve.png) as a stand-in on its hero and social card. Swap in a mascot once one exists.
+- [x] **Log-normal mascot sticker.** Peacock (stickers-library/peacock-lognormal.png) on the Detour No. 5 hero and social card.
 - [ ] **Map bubble for Log-normal.** The illustrated map has no Log-normal spot yet, so Detour No. 5 is only in the trail list. Add one if the map is redrawn.
 - [x] **Mascot stickers** cut for Normal, Binomial, Uniform, Exponential, Geometric, Chi-squared, t and Bernoulli (see stickers-library/README.md).
 - [ ] **Dark mode** for the Playful theme.
