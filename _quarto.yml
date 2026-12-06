@@ -1,0 +1,43 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "Distribution Field Notes"
+  description: "Relearning data science, one concept at a time."
+  page-navigation: true
+  search: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Start here
+      - href: distributions/index.qmd
+        text: Distributions
+      - href: statistics/index.qmd
+        text: Statistics
+      - href: ml/index.qmd
+        text: Machine learning
+  sidebar:
+    - title: "Distributions"
+      contents:
+        - distributions/index.qmd
+        - distributions/bernoulli.qmd
+        - distributions/binomial.qmd
+        - distributions/poisson.qmd
+        - distributions/normal.qmd
+  page-footer:
+    center: "Field notes by Aline · built with Quarto"
+
+format:
+  html:
+    theme: themes/playful.scss
+    toc: true
+    toc-title: "On this page"
+    html-math-method: katex
+    code-fold: true
+    code-summary: "Show the code"
+    smooth-scroll: true
+
+execute:
+  echo: false
+  warning: false

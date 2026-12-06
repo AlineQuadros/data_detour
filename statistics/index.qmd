@@ -1,0 +1,4 @@
+---
+title: "Statistics"
+---
+Coming up: the Central Limit Theorem, what a p-value actually means, A/B testing and peeking, statistical power, and bias.

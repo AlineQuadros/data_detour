@@ -1,0 +1,11 @@
+---
+title: "Distributions"
+---
+Which distribution fits depends on **what you are counting or measuring**:
+
+| Your target looks like… | Start with | Page |
+|---|---|---|
+| One yes/no outcome | Bernoulli | [→](bernoulli.qmd) |
+| Successes out of a known number of tries | Binomial | [→](binomial.qmd) |
+| Events in a time window, with no fixed number of tries | Poisson | [→](poisson.qmd) |
+| A continuous value that piles up symmetrically around a mean | Normal | [→](normal.qmd) |

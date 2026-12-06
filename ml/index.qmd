@@ -1,0 +1,4 @@
+---
+title: "Machine learning"
+---
+Coming up: bias vs variance, why choosing a loss function means choosing a distribution, and the pros and cons of the classic models.
