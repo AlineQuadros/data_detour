@@ -28,7 +28,7 @@ resources:
     <span class="map-spot map-topic map-soon" style="left:48.37%;top:73.05%;width:8.40%;height:4.79%" role="img" aria-label="Probability, coming soon"><span class="map-tip">Probability · coming soon</span></span>
     <span class="map-spot map-topic map-soon" style="left:47.40%;top:80.86%;width:10.03%;height:7.23%" role="img" aria-label="Random variables, coming soon"><span class="map-tip">Random variables · coming soon</span></span>
     <a class="map-spot map-topic map-live" href="distributions/poisson.html" style="left:77.67%;top:63.28%;width:8.40%;height:5.27%" aria-label="Poisson"><span class="map-tip">Poisson</span></a>
-    <span class="map-spot map-topic map-soon" style="left:84.18%;top:70.12%;width:8.07%;height:5.27%" role="img" aria-label="Normal, coming soon"><span class="map-tip">Normal · coming soon</span></span>
+    <a class="map-spot map-topic map-live" href="distributions/normal.html" style="left:84.18%;top:70.12%;width:8.07%;height:5.27%" aria-label="Normal"><span class="map-tip">Normal</span></a>
     <a class="map-spot map-topic map-live" href="distributions/binomial.html" style="left:84.18%;top:78.91%;width:8.40%;height:5.27%" aria-label="Binomial"><span class="map-tip">Binomial</span></a>
     <a class="map-spot map-topic map-live" href="distributions/bernoulli.html" style="left:77.02%;top:86.23%;width:9.38%;height:5.27%" aria-label="Bernoulli"><span class="map-tip">Bernoulli</span></a>
   </div>
@@ -39,7 +39,7 @@ resources:
   <div class="trail-leg trail-prob">
     <div class="trail-h"><a href="distributions/index.html">Probability Detours</a></div>
     <p>The lake: distributions, random variables, probability.</p>
-    <ul><li><a href="distributions/poisson.html">No. 1 · Poisson</a></li><li><a href="distributions/binomial.html">No. 2 · Binomial</a></li><li><a href="distributions/bernoulli.html">No. 3 · Bernoulli</a></li><li><span>Normal</span> <em class="soon">soon</em></li><li><span>Random variables</span> <em class="soon">soon</em></li><li><span>Probability</span> <em class="soon">soon</em></li></ul>
+    <ul><li><a href="distributions/poisson.html">No. 1 · Poisson</a></li><li><a href="distributions/binomial.html">No. 2 · Binomial</a></li><li><a href="distributions/bernoulli.html">No. 3 · Bernoulli</a></li><li><a href="distributions/normal.html">No. 4 · Normal</a></li><li><span>Random variables</span> <em class="soon">soon</em></li><li><span>Probability</span> <em class="soon">soon</em></li></ul>
   </div>
   <div class="trail-leg trail-stats">
     <div class="trail-h"><a href="statistics/index.html">Statistics Detours</a></div>
@@ -91,4 +91,4 @@ flowchart LR
   click N "distributions/normal.html"
 ```
 
-**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd)
+**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd) · [No. 4: The Normal Distribution](distributions/normal.qmd)
