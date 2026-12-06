@@ -130,6 +130,8 @@ The Binomial is everywhere a rate is measured:
 - **Fraud and quality checks.** How many of the 1,000 transactions a merchant processed get flagged, or how many of the 50 sampled KYC files fail review.
 - **Modelling.** **Logistic regression** is a Bernoulli/Binomial GLM. It predicts p for each customer, through a logit link. Gradient boosting with `binary:logistic` does the same with trees.
 
+{{< include _in-the-wild/binomial.md >}}
+
 ::: {.callout-warning}
 ## What happens if you pick the wrong distribution?
 The Binomial's weak spot is **independence**. When tries move together, the average is still right, but the spread is badly underestimated.

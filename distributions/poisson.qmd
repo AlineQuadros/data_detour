@@ -133,6 +133,8 @@ Where a data scientist reaches for the Poisson:
 - **Product metrics**: failed card payments per minute, app crashes per thousand sessions, chargebacks per customer per month.
 - **Modelling counts**: **Poisson regression** (a GLM with a log link) predicts λ from features. When customers are observed for different lengths of time, add **log(exposure)** as an offset, so that "2 chargebacks in 1 month" and "2 chargebacks in 12 months" don't count as the same thing. In gradient boosting, use the objective `count:poisson` (XGBoost) or `poisson` (LightGBM).
 
+{{< include _in-the-wild/poisson.md >}}
+
 ::: {.callout-warning}
 ## What happens if you pick the wrong distribution?
 If you assume Poisson when your counts are really bursty, the average still comes out right. **Everything about uncertainty comes out wrong**, and that's where the damage happens:

@@ -134,6 +134,8 @@ flowchart TD
 - **Durations and latency.** Time to resolve a support ticket, time to repay, API response times. These are skewed, so service targets are set on the p95 or p99, not the mean.
 - **Regression on skewed targets.** Predicting spend, customer lifetime value or claim size? Modelling log(target) tames the giant values, and the RMSLE metric is literally RMSE on the log scale. Just remember to back-transform correctly (see below).
 
+{{< include _in-the-wild/lognormal.md >}}
+
 ::: {.callout-warning}
 ## What happens if you pick the wrong distribution?
 
