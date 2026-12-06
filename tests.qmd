@@ -1,0 +1,65 @@
+---
+title: "Test yourself"
+subtitle: "Interview-style questions from every detour, in one place. Answers are folded away."
+description: "Interview-style questions on the Poisson, Binomial, Bernoulli, Normal and Log-Normal distributions, with hidden answers."
+---
+
+```{python}
+#| label: setup
+# Numbers quoted in the answers, computed exactly as on each detour page
+import numpy as np
+from scipy import stats
+
+def pct(x, d=1): return f"{100*x:.{d}f}%"
+
+# No. 1 Poisson: bursty fraud, a Negative Binomial with mean 3 and variance 9
+lam = 3
+r = lam**2 / (9 - lam); p_nb = r / (r + lam)
+nb0 = stats.nbinom(r, p_nb).pmf(0)
+
+# No. 5 Log-normal: card payments with mean 40, SD 60
+m, s = 40, 60
+s2 = np.log(1 + s**2 / m**2)
+sg = np.sqrt(s2)
+retrans = np.exp(s2 / 2)
+```
+
+::: {.callout-tip icon="false"}
+## ✍️ Aline's turn
+Write two or three interview-style questions with folded answers. Each detour below has one to copy as a template:
+:::
+
+## No. 1 · [The Poisson Distribution](distributions/poisson.qmd)
+
+::: {.callout-note collapse="true"}
+## Q: Fraud averages 3 per hour. What's the chance of a fraud-free hour?
+$e^{-3} \approx 0.05$, so about 1 in 20. That's only true *if* the process is Poisson. With bursty fraud (variance 9), quiet hours are almost 4× more common (`{python} pct(nb0)`).
+:::
+
+## No. 2 · [The Binomial Distribution](distributions/binomial.qmd)
+
+::: {.callout-note collapse="true"}
+## Q: Each transaction is fraud with p = 0.002. A merchant processes 1,000 a day. What's the chance of at least one fraud?
+$1 - (1-0.002)^{1000} \approx 1 - e^{-2} \approx 0.865$. The shortcut uses the Poisson approximation with λ = np = 2, which is valid here because n is large and p is small. The exact Binomial answer is `{python} f"{stats.binom(1000,0.002).sf(0):.3f}"`.
+:::
+
+## No. 3 · [The Bernoulli Distribution](distributions/bernoulli.qmd)
+
+::: {.callout-note collapse="true"}
+## Q: For which value of p is a Bernoulli variable hardest to predict, and what is its variance there?
+At p = 0.5, where the variance p(1−p) reaches its maximum of 0.25. Any other p is easier to predict, because one outcome is more likely than the other.
+:::
+
+## No. 4 · [The Normal Distribution](distributions/normal.qmd)
+
+::: {.callout-note collapse="true"}
+## Q: Transaction amounts are heavily skewed. Can you still use a z-test to compare average spend between two groups?
+Often yes, because the test is about the *averages*, and the CLT makes averages approximately Normal when the samples are large enough. But "large enough" depends on the skew. With very skewed data, check by simulation or bootstrap, or compare on the log scale or with a non-parametric test. And remember a test on log(amount) compares geometric means, not arithmetic means.
+:::
+
+## No. 5 · [The Log-Normal Distribution](distributions/lognormal.qmd)
+
+::: {.callout-note collapse="true"}
+## Q: You trained a regression on log(transaction amount). To forecast next month's total volume, you exponentiate each prediction and add them up. What's wrong?
+Exponentiating a prediction of log(y) gives the conditional **median** (geometric mean), not the conditional mean, so the total is biased low. With residual variance σ² on the log scale, the mean is $e^{\sigma^2/2}$ times larger: for σ ≈ `{python} f"{sg:.2f}"` that's ×`{python} f"{retrans:.2f}"`. Fix it with that factor (if the residuals are Normal), with Duan's smearing estimate, or by fitting a model for the mean directly, such as a Gamma or Tweedie GLM with a log link.
+:::

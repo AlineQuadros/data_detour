@@ -290,18 +290,6 @@ flowchart LR
   click P "poisson.html"
 ```
 
-## Test yourself
-
-::: {.callout-tip icon="false"}
-## ✍️ Aline's turn
-Write two or three interview-style questions with folded answers. Here's one to copy as a template:
-:::
-
-::: {.callout-note collapse="true"}
-## Q: For which value of p is a Bernoulli variable hardest to predict, and what is its variance there?
-At p = 0.5, where the variance p(1−p) reaches its maximum of 0.25. Any other p is easier to predict, because one outcome is more likely than the other.
-:::
-
 ## Watch and read
 
 - [An introduction to the Bernoulli and binomial distributions](https://www.youtube.com/watch?v=3dxZD_RnGGg) by Ben Lambert: the definitions, mean and variance, worked through clearly.
