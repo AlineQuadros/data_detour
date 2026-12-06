@@ -3,3 +3,5 @@ _site/
 *_files/
 /.luarc.json
 __pycache__/
+
+/.quarto/

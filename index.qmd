@@ -33,4 +33,4 @@ flowchart LR
   click N "distributions/normal.html"
 ```
 
-The first finished page is [Poisson](distributions/poisson.qmd). The others are on their way.
+Finished so far: [Poisson](distributions/poisson.qmd) and [Binomial](distributions/binomial.qmd). The others are on their way.

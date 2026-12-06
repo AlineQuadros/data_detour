@@ -58,3 +58,8 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
   .ig-alert { grid-template-columns: 80px minmax(0, 1fr); }
   .ig-alert img { width: 80px; }
 }
+
+/* Plain-English reading of an equation */
+.eq-say { font-size: .9rem; color: #5c5a6e; text-align: center; margin: -.4rem auto 1.2rem; max-width: 60ch; font-style: italic; }
+.ig-knobs { font-family: Georgia, serif; font-style: italic; font-size: 3rem; line-height: 1; color: $ig-orange; font-weight: 700; }
+.ig-knobs small { font-size: 1.6rem; color: $ig-ink; font-style: normal; }
