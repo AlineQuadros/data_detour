@@ -7,6 +7,7 @@
 - [ ] **Shareable mini infographic.** A compact, square or portrait version of each page's hero (1080×1350 for LinkedIn) as a PNG, with a credit and a link back to Aline's site.
 
 ## Suggested additions
+- [ ] **Real-world examples for planned pages.** Verified company-blog links for Exponential, Uniform, Chi-squared and t are in the project's research/real-world-examples.md. Add a `distributions/_in-the-wild/<name>.md` block when each page ships.
 - [ ] **"Test yourself" questions** now live on one page (tests.qmd), grouped by detour. Aline has new ideas for it (parked for now).
 - [ ] **Remaining distribution pages:** Bernoulli, Binomial, Normal and Log-normal are done. Still to do: Negative Binomial, Exponential, Gamma.
 - [x] **Log-normal mascot sticker.** Peacock (stickers-library/peacock-lognormal.png) on the Detour No. 5 hero and social card.
