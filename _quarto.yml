@@ -9,6 +9,8 @@ website:
   description: "The concepts worth revisiting."
   site-url: "https://alinequadros.github.io/data_detour/"
   repo-url: "https://github.com/AlineQuadros/data_detour"
+  open-graph: true
+  twitter-card: true
   page-navigation: true
   search: true
   navbar:
@@ -47,6 +49,7 @@ format:
     html-math-method: katex
     code-fold: true
     code-summary: "Show the code"
+    include-in-header: themes/analytics.html
     include-after-body: themes/wordmark.html
     smooth-scroll: true
 

@@ -1,6 +1,7 @@
 ---
 title: "Probability Detours"
 subtitle: "Distributions, random variables and probability."
+description: "Probability detours: refreshers on distributions and random variables, from intuition and traps to the math."
 ---
 
 ::: {.editorial}

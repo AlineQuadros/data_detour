@@ -2,6 +2,7 @@
 title: "Detour No. 1: The Poisson Distribution"
 subtitle: "Counting rare events in a window of time, and the day the variance betrays you."
 description: "Poisson distribution: intuition, banking examples, traps, math, and how to detect overdispersion."
+image: stickers/fish-lambda.png
 resources:
   - stickers/*.png
 ---
