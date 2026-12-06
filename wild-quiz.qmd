@@ -1,0 +1,21 @@
+---
+title: "Where would you use it?"
+subtitle: "Real problems from real companies. Pick the distribution, then see what they actually used."
+description: "A quiz built from tech company engineering blogs: read the product problem, guess the distribution, then see the answer and the post."
+image: stickers-library/dice-uniform.png
+resources:
+  - stickers-library/*.png
+toc: false
+---
+
+Every question comes from a company engineering blog. You only get the product problem. Pick the distribution you'd reach for, and the answer appears with the quote from the post. Some have more than one reasonable answer, so read the reveal even when you get it right. All the examples live on [Detours in the Wild](in-the-wild.qmd).
+
+<p class="wild-score">Score: 0 / 0 answered</p>
+
+```{python}
+#| echo: false
+#| output: asis
+import sys; sys.path.insert(0, "in-the-wild")
+from wild import quiz
+print(quiz())
+```

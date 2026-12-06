@@ -24,6 +24,11 @@ sg = np.sqrt(s2)
 retrans = np.exp(s2 / 2)
 ```
 
+::: {.callout-note icon="false"}
+## 🏢 New: Where would you use it?
+Twelve real problems from Netflix, Lyft, eBay, DoorDash and friends. Pick the distribution, then see what they actually used. [Take the quiz](wild-quiz.qmd).
+:::
+
 ::: {.callout-tip icon="false"}
 ## ✍️ Aline's turn
 Write two or three interview-style questions with folded answers. Each detour below has one to copy as a template:

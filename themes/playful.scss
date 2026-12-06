@@ -119,3 +119,26 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
 .trail-leg li span { color: #8a8698; }
 .soon { font-style: normal; font-size: .7rem; font-weight: 800; text-transform: uppercase; background: #f4e9d8; color: #8a6a3a; padding: .1rem .45rem; border-radius: 999px; }
 @media (max-width: 760px) { .trail { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Detours in the Wild: gallery and quiz ---- */
+.wild-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; margin: 1.5rem 0 2rem; }
+.wild-card, .wild-q { background: #fffaf2; border: 3px solid #161310; border-radius: 1rem; padding: 14px 16px; box-shadow: 5px 5px 0 #161310; position: relative; }
+.wild-sticker { width: 64px; height: 64px; object-fit: contain; float: right; margin: -4px -4px 4px 8px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.15)); }
+.wild-company { font-family: "Anton", Impact, sans-serif; text-transform: uppercase; font-size: 1.5rem; line-height: 1; }
+.wild-dist { font-weight: 800; color: #1f4fd8; margin-top: .2rem; }
+.wild-soon { display: inline-block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #f4e9d8; color: #5c5a6e; border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.wild-problem { font-size: .95rem; margin: .6rem 0; clear: both; }
+.wild-quote { font-family: Georgia, serif; font-style: italic; font-size: .95rem; border-left: 4px solid #ff6b1a; margin: .4rem 0 .6rem; padding: .1rem 0 .1rem .7rem; color: #161310; }
+.wild-source { font-size: .85rem; margin: 0; }
+.wild-quiz { display: grid; gap: 18px; margin: 1rem 0 2rem; }
+.wild-qhead { font-family: "Anton", Impact, sans-serif; text-transform: uppercase; font-size: 1.3rem; }
+.wild-q .wild-problem { clear: none; font-size: 1.05rem; }
+.wild-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.wild-opt { border: 2px solid #161310; background: #fff; border-radius: 999px; padding: .3rem .9rem; font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0 #161310; }
+.wild-opt:hover { background: #ffe8d6; }
+.wild-q.done .wild-opt { cursor: default; }
+.wild-opt.right { background: #1f4fd8; color: #fff; }
+.wild-opt.wrong { background: #ff6b1a; color: #161310; text-decoration: line-through; }
+.wild-reveal { margin-top: .9rem; border-top: 2px dashed #161310; padding-top: .7rem; }
+.wild-reveal p { margin: 0 0 .4rem; }
+.wild-score { font-weight: 800; position: sticky; top: 70px; z-index: 2; background: #f4e9d8; border: 2px solid #161310; border-radius: 999px; display: inline-block; padding: .2rem .9rem; }

@@ -23,6 +23,8 @@ website:
         text: Statistics Detours
       - href: ml/index.qmd
         text: Model Detours
+      - href: in-the-wild.qmd
+        text: In the wild
       - href: tests.qmd
         text: Test yourself
   sidebar:

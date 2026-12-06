@@ -1,0 +1,119 @@
+# Real company examples that name a distribution. Every link and quote checked 2026-12-06.
+# Used by in-the-wild.qmd (gallery) and wild-quiz.qmd (quiz).
+# dist: answer shown in the quiz. also: other fair answers, never used as wrong options. page: detour link, or empty while the page is planned.
+- company: Netflix
+  dist: Poisson
+  page: distributions/poisson.qmd
+  sticker: distributions/stickers/fish-lambda.png
+  problem: "Catch crashes and playback errors in a new app release within minutes, by comparing how often they happen on the old and new versions."
+  quote: "we model the point process as a time-inhomogeneous Poisson point process"
+  title: "Sequential A/B Testing Keeps the World Streaming Netflix, Part 2: Counting Processes"
+  url: https://netflixtechblog.com/sequential-testing-keeps-the-world-streaming-netflix-part-2-counting-processes-da6805341642
+  year: 2024
+- company: Lyft
+  dist: Poisson
+  also: [Exponential]
+  page: distributions/poisson.qmd
+  sticker: distributions/stickers/fish-arrivals.png
+  problem: "Set surge prices in real time so riders don't wait too long and drivers don't sit idle. That needs a model of when riders open the app."
+  quote: "riders opening the Lyft app according to a Poisson process"
+  title: "Dynamic Pricing to Sustain Marketplace Balance"
+  url: https://eng.lyft.com/dynamic-pricing-to-sustain-marketplace-balance-1d23a8d1be90
+  year: null
+- company: Spotify
+  dist: Binomial
+  also: [Poisson]
+  page: distributions/binomial.qmd
+  sticker: stickers-library/coin-binomial.png
+  problem: "Get confidence intervals for medians and 90th percentiles in A/B tests with hundreds of millions of rows, without resampling the data thousands of times."
+  quote: "very well approximated by a Bin(N+1,q) distribution for large N"
+  title: "Comparing Quantiles at Scale in Online A/B Testing"
+  url: https://engineering.atspotify.com/2022/3/comparing-quantiles-at-scale-in-online-a-b-testing
+  year: 2022
+- company: eBay
+  dist: Binomial
+  page: distributions/binomial.qmd
+  sticker: stickers-library/coin-binomial.png
+  problem: "Rank search results by sales per impression, when an item with 1 sale in 3 impressions looks like a superstar."
+  quote: "In the language of Bayesian statistics, the Beta distribution is conjugate to the binomial."
+  title: "A Case Study in Empirical Bayes"
+  url: https://innovation.ebayinc.com/stories/a-case-study-in-empirical-bayes/
+  year: 2015
+- company: DoorDash
+  dist: Log-normal
+  page: distributions/lognormal.qmd
+  sticker: stickers-library/peacock-lognormal.png
+  problem: "Predict delivery times better for the slowest deliveries, the ones customers remember."
+  quote: "From the K-S test result in Table 1, we found both log-normal and gamma almost perfectly fit our empirical distribution."
+  title: "Using Gamma Distribution to Improve Long-Tail Event Predictions"
+  url: https://careersatdoordash.com/?p=7029
+  year: 2022
+- company: Skylight
+  dist: Log-normal
+  also: [Normal]
+  page: distributions/lognormal.qmd
+  sticker: stickers-library/peacock-lognormal.png
+  problem: "Redesign a performance dashboard after average response times kept misleading the developers who used it."
+  quote: "the log-normal reality will be our biggest enemy."
+  title: "The Log-Normal Reality"
+  url: https://blog.skylight.io/the-log-normal-reality/
+  year: 2015
+- company: Uber
+  dist: Exponential
+  page: ""
+  sticker: stickers-library/hourglass-exponential.png
+  problem: "Predict how long a new rider takes to book a second ride, when many riders haven't booked one yet."
+  quote: "follows exponential distribution with scale parameter"
+  title: "Modeling Censored Time-to-Event Data Using Pyro"
+  url: https://www.uber.com/blog/modeling-censored-time-to-event-data-using-pyro
+  year: 2019
+- company: Yelp
+  dist: Exponential
+  also: [Uniform]
+  page: ""
+  sticker: stickers-library/hourglass-exponential.png
+  problem: "Read subscription-retention experiments sooner, without waiting months to see who cancels."
+  quote: "the retention time R of a subscriber is exponentially distributed with mean μ(t)"
+  title: "Accelerating Retention Experiments with Partially Observed Data"
+  url: https://engineeringblog.yelp.com/2020/02/accelerating-retention-experiments-with-partially-observed-data.html
+  year: 2020
+- company: Microsoft
+  dist: Uniform
+  also: [Normal]
+  page: ""
+  sticker: stickers-library/dice-uniform.png
+  problem: "Find which metrics in the experimentation platform can't be trusted, by running thousands of fake A/A tests and looking at their p-values."
+  quote: "p-values should be distributed uniformly between 0 and 1."
+  title: "p-Values for Your p-Values: Validating Metric Trustworthiness by Simulated A/A Tests"
+  url: https://www.microsoft.com/en-us/research/?p=699775
+  year: null
+- company: DoorDash
+  dist: Chi-squared
+  also: [Binomial]
+  page: ""
+  sticker: stickers-library/whale-chisquared.png
+  problem: "Spot A/B tests where the groups didn't split as planned (55/45 instead of 50/50), which means the results can't be trusted."
+  quote: "The most common approach for identifying SRM is to use a chi-square test that can quickly detect when something is wrong."
+  title: "Addressing the Challenges of Sample Ratio Mismatch in A/B Testing"
+  url: https://careersatdoordash.com/?p=10105
+  year: 2023
+- company: Microsoft
+  dist: Chi-squared
+  also: [Binomial]
+  page: ""
+  sticker: stickers-library/whale-chisquared.png
+  problem: "Diagnose why an A/B test has more users in one variant than it should."
+  quote: "We need to use a statistical test such as a chi-square statistic to determine whether the observed distribution…"
+  title: "Diagnosing Sample Ratio Mismatch in A/B Testing"
+  url: https://www.microsoft.com/en-us/research/articles/diagnosing-sample-ratio-mismatch-in-a-b-testing/
+  year: 2020
+- company: Uber
+  dist: t
+  also: [Normal, Chi-squared]
+  page: ""
+  sticker: stickers-library/ram-t.png
+  problem: "Decide, across thousands of experiments, whether a change really moved a continuous metric such as completed trips."
+  quote: "Welch's t-test, the default test used for continuous metrics, e.g., completed trips."
+  title: "Uber's Experimentation Platform"
+  url: https://eng.uber.com/xp/
+  year: null

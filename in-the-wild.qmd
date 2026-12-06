@@ -1,0 +1,27 @@
+---
+title: "Detours in the Wild"
+subtitle: "Real companies, real products, and the distributions behind them."
+description: "Engineering blog posts from Netflix, Lyft, Spotify, eBay, DoorDash, Uber, Yelp and Microsoft that name the probability distribution behind a real product."
+image: stickers-library/fish-lambda.png
+resources:
+  - stickers-library/*.png
+toc: false
+---
+
+::: {.editorial}
+## Why go looking?
+
+I wanted proof that these ideas still matter at work, so I went looking. Not in textbooks, but in the engineering blogs of companies shipping real products. Did anyone actually write "Poisson" while building something people use every day?
+
+They did. Netflix counts crashes with it. Lyft prices rides with it. eBay, DoorDash, Uber and Microsoft lean on the same handful of distributions to rank items, predict delivery times and decide whether an experiment can be trusted. Each card below is one of those posts, with the line where the distribution is named. I read every one of them, so you can click with confidence.
+:::
+
+Think you can match the problem to the distribution? [Try the quiz first](wild-quiz.qmd), then come back for the answers.
+
+```{python}
+#| echo: false
+#| output: asis
+import sys; sys.path.insert(0, "in-the-wild")
+from wild import gallery
+print(gallery())
+```
