@@ -82,3 +82,39 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
 .editorial h2 { font-family: "Anton", Impact, sans-serif; text-transform: uppercase; font-weight: 400; margin-top: 0; border-bottom: none; }
 .editorial ul { padding-left: 1.2rem; }
 .editorial li { margin-bottom: .5rem; }
+
+/* ---------- Clickable map ---------- */
+.map { margin: 0 0 1.5rem; }
+.map-frame { position: relative; }
+.map img { display: block; width: 100%; height: auto; border-radius: 1.2rem; }
+.map-spots { position: absolute; inset: 0; }
+.map-spot { position: absolute; display: block; border-radius: 999px; }
+.map-live { cursor: pointer; outline: 3px solid transparent; outline-offset: 2px; transition: outline-color .15s, box-shadow .15s; }
+.map-live:hover, .map-live:focus-visible { outline-color: #ff6b1a; box-shadow: 0 0 0 6px rgba(255,107,26,.25); }
+.map-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; background: #161310; color: #fffaf2; font-size: .8rem; font-weight: 700; padding: .25rem .6rem; border-radius: .5rem; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 2; }
+.map-spot:hover .map-tip, .map-spot:focus-visible .map-tip { opacity: 1; }
+.map-soon { cursor: help; }
+.map figcaption { text-align: center; font-family: Georgia, serif; font-style: italic; margin-top: .6rem; font-size: 1.05rem; }
+.map-hint-touch { display: none; }
+@media (hover: none) {
+  .map-hint-desk { display: none; }
+  .map-hint-touch { display: inline; }
+  .map-soon .map-tip { display: none; }
+  .map-live { animation: map-glow 2.2s ease-in-out infinite; }
+}
+@keyframes map-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,26,.0); } 50% { box-shadow: 0 0 0 5px rgba(255,107,26,.55); } }
+@media (prefers-reduced-motion: reduce) { .map-live { animation: none; outline-color: #ff6b1a; } }
+
+.trail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 2rem; }
+.trail-leg { background: #fffaf2; border: 3px solid #161310; border-radius: 1rem; padding: 14px 16px; box-shadow: 5px 5px 0 #161310; }
+.trail-prob { border-top: 10px solid #1f4fd8; }
+.trail-stats { border-top: 10px solid #f2a541; }
+.trail-ml { border-top: 10px solid #22223b; }
+.trail-h a { font-family: "Anton", Impact, sans-serif; text-transform: uppercase; font-size: 1.2rem; color: #161310; text-decoration: none; }
+.trail-leg p { font-size: .9rem; margin: .2rem 0 .5rem; color: #5c5a6e; }
+.trail-leg ul { list-style: none; padding: 0; margin: 0; }
+.trail-leg li { padding: .35rem 0; border-top: 1px dashed #d8cbb4; min-height: 44px; display: flex; align-items: center; gap: .4rem; }
+.trail-leg li a { font-weight: 700; }
+.trail-leg li span { color: #8a8698; }
+.soon { font-style: normal; font-size: .7rem; font-weight: 800; text-transform: uppercase; background: #f4e9d8; color: #8a6a3a; padding: .1rem .45rem; border-radius: 999px; }
+@media (max-width: 760px) { .trail { grid-template-columns: minmax(0, 1fr); } }
