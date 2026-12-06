@@ -2,4 +2,17 @@
 title: "Statistics Detours"
 subtitle: "Hypothesis testing, confidence intervals and estimators."
 ---
-Coming up: the Central Limit Theorem, what a p-value actually means, A/B testing and peeking, statistical power, confidence intervals, and what makes an estimator biased.
+
+::: {.editorial}
+## Why take this detour?
+
+Statistics is how I know whether to believe a number. Every week someone shows me a chart where a metric went up, a model that beat the baseline, or an experiment that "worked", and the first question is always the same: is this real, or is it noise?
+
+That question matters even more with AI. A new model looks two points better on a benchmark of a few hundred examples. An A/B test of a recommender gets checked every morning until it turns green. A prompt change "clearly" improves answers, judged on twenty samples. None of these is a finding until you've asked how big the uncertainty is, and how many times you looked.
+
+These detours are my way back to the tools that answer that: what a p-value actually says, why peeking breaks a test, what a confidence interval promises, and how an estimator can be confidently wrong.
+:::
+
+## Coming up
+
+The Central Limit Theorem, what a p-value actually means, A/B testing and peeking, statistical power, confidence intervals, and what makes an estimator biased.

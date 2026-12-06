@@ -2,4 +2,17 @@
 title: "Model Detours"
 subtitle: "Regression, machine learning and evaluation."
 ---
-Coming up: bias vs variance, why choosing a loss function means choosing a distribution, the pros and cons of the classic models, and how to evaluate them honestly.
+
+::: {.editorial}
+## Why take this detour?
+
+It has never been easier to train a model. A few lines of code give you gradient boosting, a neural network or an API call to a large language model. What hasn't got easier is knowing *which* model to trust, and why.
+
+When I review models, the hard questions are rarely about the algorithm. Is this model overfitting, or is the test set leaking? Would a logistic regression do almost as well and be far easier to explain? Is that accuracy number measuring what the business cares about? Those are questions about bias and variance, about loss functions, and about evaluation, and they're the same whether the model is ten years old or released last week.
+
+So these detours go back to the foundations: the trade-offs every model makes, what each classic model is good and bad at, and how to evaluate them honestly.
+:::
+
+## Coming up
+
+Bias vs variance, why choosing a loss function means choosing a distribution, the pros and cons of the classic models, and how to evaluate them honestly.

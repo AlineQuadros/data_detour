@@ -2,6 +2,22 @@
 title: "Probability Detours"
 subtitle: "Distributions, random variables and probability."
 ---
+
+::: {.editorial}
+## Why take this detour?
+
+I've worked in data science for years, and for a long time I thought probability was the part I'd "done" already, back in school, before the models got good. Then I went back to it and realised how much I'd forgotten, and how much of my day-to-day work quietly depends on it. **Every model we train is a probability model, whether it says so or not.**
+
+- **Your loss function is a distribution in disguise.** Minimising cross-entropy is maximising a Bernoulli or Categorical likelihood. Minimising squared error is assuming Gaussian noise. Pick the loss, and you've picked the distribution, along with all of its assumptions.
+- **Large language models are probability machines.** At every step, a language model outputs a probability distribution over its whole vocabulary, then samples from it. Temperature, top-p and "hallucination" are all statements about that distribution.
+- **Your evaluation numbers are estimates, not facts.** A model that scores 92% accuracy on 500 test examples is really somewhere between about 89% and 94%. That's a Binomial confidence interval, and it decides whether "model B beats model A" is a finding or noise.
+- **Production is where assumptions break.** Fraud comes in bursts, users click in clusters, and data drifts. I've seen more models misbehave because of a wrong assumption about the data than because of the wrong algorithm.
+
+So I'm taking the scenic route back, one concept at a time, and writing it down as I go. Models change every year. The ideas underneath them haven't changed in a century. If you're here for the same reason, welcome. Let's take the detour together.
+:::
+
+## Pick your detour
+
 Which distribution fits depends on **what you are counting or measuring**:
 
 | Your target looks like… | Start with | Detour |
