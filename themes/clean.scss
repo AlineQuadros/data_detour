@@ -1,0 +1,15 @@
+/*-- scss:defaults --*/
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap');
+$font-family-sans-serif: "Inter", system-ui, sans-serif;
+$font-family-monospace: "JetBrains Mono", monospace;
+$body-bg: #ffffff;
+$body-color: #1b1f24;
+$primary: #1f5fbf;
+$link-color: #1f5fbf;
+$navbar-bg: #0f2747;
+$navbar-fg: #ffffff;
+$headings-font-weight: 700;
+$callout-color-tip: #1f8a5b;
+/*-- scss:rules --*/
+h1.title { letter-spacing: -0.02em; }
+.hook { font-size: 1.25rem; border-left: 4px solid $primary; padding: .4rem 1rem; background: #f2f6fc; }
