@@ -1,0 +1,53 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - "*.qmd"
+
+website:
+  title: "Data Detour"
+  description: "The concepts worth revisiting."
+  page-navigation: true
+  search: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Start here
+      - href: distributions/index.qmd
+        text: Probability Detours
+      - href: statistics/index.qmd
+        text: Statistics Detours
+      - href: ml/index.qmd
+        text: Model Detours
+  sidebar:
+    - title: "Probability Detours"
+      contents:
+        - text: "All probability detours"
+          href: distributions/index.qmd
+        - section: "Distributions"
+          contents:
+            - text: "Bernoulli (coming soon)"
+              href: distributions/bernoulli.qmd
+            - text: "No. 2 · Binomial"
+              href: distributions/binomial.qmd
+            - text: "No. 1 · Poisson"
+              href: distributions/poisson.qmd
+            - text: "Normal (coming soon)"
+              href: distributions/normal.qmd
+  page-footer:
+    center: "Data Detour by Aline · The concepts worth revisiting"
+
+format:
+  html:
+    theme: themes/playful.scss
+    toc: true
+    toc-title: "On this page"
+    html-math-method: katex
+    code-fold: true
+    code-summary: "Show the code"
+    include-after-body: themes/wordmark.html
+    smooth-scroll: true
+
+execute:
+  echo: false
+  warning: false

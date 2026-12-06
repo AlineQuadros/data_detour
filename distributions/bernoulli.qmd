@@ -1,0 +1,7 @@
+---
+title: "Coming soon: The Bernoulli Distribution"
+---
+::: {.callout-note}
+## Coming soon
+This page is next in line. In the meantime, see [Poisson](poisson.qmd) for what a finished page looks like.
+:::

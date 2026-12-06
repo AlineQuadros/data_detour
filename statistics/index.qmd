@@ -1,0 +1,5 @@
+---
+title: "Statistics Detours"
+subtitle: "Hypothesis testing, confidence intervals and estimators."
+---
+Coming up: the Central Limit Theorem, what a p-value actually means, A/B testing and peeking, statistical power, confidence intervals, and what makes an estimator biased.

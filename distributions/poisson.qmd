@@ -1,0 +1,494 @@
+---
+title: "Detour No. 1: The Poisson Distribution"
+subtitle: "Counting rare events in a window of time, and the day the variance betrays you."
+description: "Poisson distribution: intuition, banking examples, traps, math, and how to detect overdispersion."
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+import statsmodels.api as sm
+
+lam = 3
+pois = stats.poisson(lam)
+# Negative Binomial with the same mean (3) and variance 9:  var = mu + mu^2 / r  ->  r = 1.5
+r = lam**2 / (9 - lam); p_nb = r / (r + lam)
+nb = stats.nbinom(r, p_nb)
+
+def pct(x, d=1): return f"{100*x:.{d}f}%"
+p0, p_ge10 = pois.pmf(0), pois.sf(9)
+nb0, nb_ge10 = nb.pmf(0), nb.sf(9)
+hours_between = 1 / p_ge10
+ratio = nb_ge10 / p_ge10
+p0_35 = stats.poisson(3.5).pmf(0)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+_k = np.arange(0, 10)
+_pm = pois.pmf(_k); _mx = _pm.max()
+_bars = "".join(
+    f'<div class="ig-bar{" ig-top" if k in (2, 3) else ""}" style="height:{100*v/_mx:.1f}%" title="P(X={k}) = {v:.3f}"><span>{k}</span></div>'
+    for k, v in zip(_k, _pm))
+F = '`' * 3
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Probability Detours · Detour No. 1</div>
+      <div class="ig-name">Poisson</div>
+      <div class="ig-sub">distribution</div>
+      <div class="ig-tag">Count the unpredictable</div>
+      <p class="ig-q">How many times will something happen in a given window?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/fish-lambda.png" alt="Cartoon fish in glasses thinking about lambda">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">The question</div>
+      <svg viewBox="0 0 100 100" class="ig-clock" aria-hidden="true">
+        <circle cx="50" cy="56" r="36" fill="#fffaf2" stroke="#161310" stroke-width="6"/>
+        <path d="M50 56 L50 20 A36 36 0 0 1 81 38 Z" fill="#ff6b1a"/>
+        <rect x="43" y="6" width="14" height="9" rx="2" fill="#161310"/>
+        <line x1="50" y1="56" x2="74" y2="42" stroke="#161310" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="50" cy="56" r="5" fill="#161310"/>
+      </svg>
+      <p>Count events in a <b>fixed window</b>: fraud per hour, tickets per day, crashes per 1,000 sessions.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">One knob</div>
+      <div class="ig-big">λ</div>
+      <p>The average count per window. It can be <b>3.5</b>: only the counts must be whole.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The fingerprint</div>
+      <div class="ig-eq">mean = variance = <span class="ig-l">λ</span></div>
+      <p>If your data breaks this, it isn't Poisson.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">The shape when <span class="ig-l">λ</span> = 3</div>
+      <div class="ig-chart">{_bars}</div>
+      <p><b>2 and 3 tie</b> at {pct(pois.pmf(3))} each. A fraud-free hour is only {pct(p0)}.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Random arrivals</div>
+      <svg viewBox="0 0 200 60" class="ig-line" aria-hidden="true">
+        <line x1="4" y1="22" x2="192" y2="22" stroke="#161310" stroke-width="3"/>
+        <path d="M192 15 L200 22 L192 29 Z" fill="#161310"/>
+        <circle cx="22" cy="22" r="8" fill="#ff6b1a"/><circle cx="40" cy="22" r="8" fill="#ff6b1a"/>
+        <circle cx="104" cy="22" r="8" fill="#ff6b1a"/><circle cx="170" cy="22" r="8" fill="#ff6b1a"/>
+        <line x1="40" y1="46" x2="104" y2="46" stroke="#1f4fd8" stroke-width="3"/>
+        <line x1="40" y1="39" x2="40" y2="53" stroke="#1f4fd8" stroke-width="3"/>
+        <line x1="104" y1="39" x2="104" y2="53" stroke="#1f4fd8" stroke-width="3"/>
+      </svg>
+      <p>Independent events at a steady rate. The gaps <span class="ig-dt">Δt</span> are Exponential.</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>Variance <b>≫</b> mean? Your events come in bursts. Same average, but <b>{ratio:.0f}×</b> more nightmare hours. Reach for the <b>Negative Binomial</b>.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+Your fraud team sees **3 fraud cases an hour** on average. How often should you get a nightmare hour with 10 or more?
+If fraud follows a Poisson distribution, that happens in `{python} pct(p_ge10, 2)` of hours, roughly once every `{python} f"{hours_between/24:.0f}"` days.
+If fraud comes in bursts, with the same average, it happens in `{python} pct(nb_ge10)` of hours, **about once a day**.
+:::
+
+## The intuition
+
+> **Poisson counts how many times something rare happens in a fixed window**, when events arrive independently at a steady average rate λ.
+
+Think raindrops on a paving stone in one minute, or card-fraud alerts in one hour. You don't know how many *chances* there were for fraud, only the average rate.
+
+```{mermaid}
+flowchart TD
+  A[Are you counting something?] -->|no, measuring| C[Continuous: Normal, Gamma, Log-normal]
+  A -->|yes| B{Is there a known<br/>number of tries n?}
+  B -->|yes, k out of n| Bin[Binomial]
+  B -->|no, events in a window| P[Poisson is your<br/>starting point]
+  P --> D{Variance ≈ mean?}
+  D -->|yes| OK[Poisson ✓]
+  D -->|variance > mean| NB[Overdispersed:<br/>see below]
+```
+
+## On the job
+
+Where a data scientist reaches for the Poisson:
+
+- **Fraud and risk monitoring**: alert when the count in a window is improbably high. With λ = 3, an hour with ≥ 10 cases has probability `{python} pct(p_ge10, 2)` under Poisson. That's the logic behind a simple count-based alert threshold, *if* the assumptions hold.
+- **Operations and staffing**: support tickets or chat requests per hour, to size a customer-support team (queueing theory starts here).
+- **Product metrics**: failed card payments per minute, app crashes per thousand sessions, chargebacks per customer per month.
+- **Modelling counts**: **Poisson regression** (a GLM with a log link) predicts λ from features. When customers are observed for different lengths of time, add **log(exposure)** as an offset, so that "2 chargebacks in 1 month" and "2 chargebacks in 12 months" don't count as the same thing. In gradient boosting, use the objective `count:poisson` (XGBoost) or `poisson` (LightGBM).
+
+::: {.callout-warning}
+## What happens if you pick the wrong distribution?
+If you assume Poisson when your counts are really bursty, the average still comes out right. **Everything about uncertainty comes out wrong**, and that's where the damage happens:
+
+| Where you use it | What goes wrong |
+|---|---|
+| **Alert thresholds** | A "1-in-1,000-hours" threshold fires about **`{python} f"{ratio:.0f}"`× more often** (see the hook). The on-call team gets alert fatigue and starts ignoring real attacks. |
+| **Staffing and capacity** | You plan for the average and get crushed by the peaks. Queues and SLA breaches cluster on exactly the days that matter. |
+| **Poisson regression** | Standard errors come out too small, so p-values look too good. Features look "significant" when they're just noise. |
+| **Forecast intervals** | They're too narrow. Stakeholders get a false sense of precision, and reality lands outside the interval far more often than 5% of the time. |
+| **Anomaly detection** | Normal bursts get flagged as anomalies, and real anomalies hide among the false alarms. |
+
+The fix is cheap: [check the dispersion](#how-to-detect-it) before you trust any Poisson-based number.
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"Discrete and right-skewed, so it's Poisson."** Plenty of distributions are discrete and skewed: Binomial, Negative Binomial, Geometric. What makes a count Poisson is the *process* (independent events at a constant rate), and the fingerprint is **variance ≈ mean**.
+- **"Small counts are always the most likely."** No. The most likely value is ⌊λ⌋. With λ = 3, the values 2 and 3 tie at `{python} pct(pois.pmf(3))` each, and 0 is only `{python} pct(p0)`. The shape only looks like a ski slope when λ < 1.
+- **"Variance much bigger than the mean means the data isn't normal."** That's true but beside the point. The diagnosis is **overdispersion**: the Poisson assumptions are broken, and you need a model with a separate variance parameter.
+- **"λ has to be a whole number, because you can't have half a fraud."** The *counts* are whole numbers, but λ is an *average*, so it can be any positive number (see [The math](#the-math)).
+- **"If I choose Binomial instead, I'm on the safe side."** Binomial has variance np(1−p), which is *smaller* than its mean. It handles bursts even worse. And it needs a known number of tries n, which "fraud per hour" doesn't have.
+
+**Beginner mistakes**
+
+- **Fitting the Poisson to all hours at once.** 3am and payday lunchtime have different rates. Pooling them creates overdispersion that disappears once you model hour of day. Check within comparable windows first.
+- **Forgetting exposure.** Comparing raw counts across customers, merchants or days of different length. Model the *rate*, using an offset.
+- **Treating zeros as automatic.** Some accounts *can't* have fraud (dormant, blocked), so they add structural zeros. That calls for a zero-inflated model, not a lower λ.
+- **Using a plain Poisson when zero is impossible.** For items per order, it wastes probability on empty orders and gets the share of 1-item orders wrong. See [When 0 is impossible](#when-0-is-impossible).
+- **Using the mean of the last week as λ for an alert.** If last week included an attack, the threshold drifts up and hides the next one. Use a robust or seasonal baseline.
+
+## The story behind it
+
+Split an hour into 3,600 seconds. In each second, fraud either happens (with a tiny probability) or it doesn't. That's a Binomial with huge *n* and tiny *p*. Let the slices get infinitely thin while keeping the average *np* = λ fixed, and the Binomial turns into the Poisson.
+
+So the Poisson is the **limit of many tiny yes/no chances**. That's why it fits rare events so well.
+
+The process has to meet four conditions:
+
+1. **Independence**: one event doesn't make another more or less likely.
+2. **Constant rate**: λ doesn't change during the window.
+3. **One at a time**: two events never land at exactly the same instant.
+4. **Proportionality**: a window twice as long has twice the expected count.
+
+## The math
+
+$$
+P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}, \qquad k = 0, 1, 2, \dots
+$$
+
+| Property | Value |
+|---|---|
+| Mean | $\lambda$ |
+| Variance | $\lambda$ (the same as the mean!) |
+| Most likely value | $\lfloor \lambda \rfloor$. When λ is a whole number, $\lambda - 1$ ties with it. |
+| Sum of independent Poissons | Poisson($\lambda_1 + \lambda_2$) |
+| Time between events | Exponential with rate λ |
+| For large λ | ≈ Normal(λ, λ) |
+
+**Quick mental math:** $P(X=0) = e^{-\lambda}$. For λ = 3 that's `{python} f"{p0:.3f}"`, or about 1 in 20.
+
+::: {.callout-tip}
+## Can λ be 3.5?
+**Yes.** λ is the *expected* number of events, an average, so it can be any positive real number. Only the outcomes *k* must be whole numbers. Nothing in $\lambda^k e^{-\lambda}/k!$ needs λ to be an integer.
+
+Three ways to see it:
+
+- **Change the window.** 3.5 fraud cases per hour is exactly 7 per two hours. The rate scales with the window (condition 4 above), so whole-number rates would depend on whether you measure in hours or minutes. That would be absurd.
+- **It comes from n·p.** In the Binomial story, λ = n·p, and a product like 3,600 × 0.000972 is rarely a whole number.
+- **Poisson regression** predicts λ = exp(features · β), which is essentially never an integer.
+
+With λ = 3.5, $P(0) = e^{-3.5} \approx$ `{python} f"{p0_35:.3f}"`, and the most likely count is ⌊3.5⌋ = 3. There's no tie this time, because ties only happen when λ is a whole number.
+:::
+
+::: {.callout-note collapse="true"}
+## Derivation: from Binomial to Poisson
+Take $X \sim \text{Binomial}(n, p)$ with $p = \lambda / n$:
+
+$$
+P(X=k) = \binom{n}{k}\left(\frac{\lambda}{n}\right)^k\left(1-\frac{\lambda}{n}\right)^{n-k}
+= \underbrace{\frac{n(n-1)\cdots(n-k+1)}{n^k}}_{\to 1}\;\frac{\lambda^k}{k!}\;\underbrace{\left(1-\frac{\lambda}{n}\right)^{n}}_{\to e^{-\lambda}}\;\underbrace{\left(1-\frac{\lambda}{n}\right)^{-k}}_{\to 1}
+$$
+
+As $n \to \infty$, this tends to $\dfrac{\lambda^k e^{-\lambda}}{k!}$.
+:::
+
+## Play with it
+
+Move the sliders. The **dispersion** slider sets variance ÷ mean. At 1 you get a pure Poisson. Above 1 you get a Negative Binomial with the same mean, which is the "bursty" version. Try a fractional λ like 3.5 too.
+
+```{ojs}
+//| echo: false
+viewof lam = Inputs.range([0.5, 15], {value: 3, step: 0.5, label: "Average rate λ"})
+viewof disp = Inputs.range([1, 6], {value: 3, step: 0.25, label: "Dispersion (variance ÷ mean)"})
+viewof thr = Inputs.range([1, 30], {value: 10, step: 1, label: "Bad hour = at least"})
+```
+
+```{ojs}
+//| echo: false
+kmax = Math.max(20, Math.ceil(lam + 6 * Math.sqrt(lam * disp)))
+poisPmf = { const out = [Math.exp(-lam)]; for (let k = 1; k <= kmax; k++) out.push(out[k-1] * lam / k); return out; }
+nbPmf = {
+  if (disp === 1) return poisPmf;
+  const r = lam / (disp - 1), p = r / (r + lam);
+  const out = [Math.pow(p, r)];
+  for (let k = 1; k <= kmax; k++) out.push(out[k-1] * (k - 1 + r) / k * (1 - p));
+  return out;
+}
+tail = (pmf) => 1 - pmf.slice(0, thr).reduce((a, b) => a + b, 0)
+rows = poisPmf.flatMap((v, k) => [
+  {k, prob: v, model: "Poisson"},
+  {k, prob: nbPmf[k], model: "Bursty (Negative Binomial)"}
+])
+Plot.plot({
+  height: 320, marginLeft: 50,
+  x: {label: "Fraud cases in one hour"},
+  y: {label: "Probability", percent: true, grid: true},
+  color: {legend: true, domain: ["Poisson", "Bursty (Negative Binomial)"], range: ["#3a6ea5", "#e4572e"]},
+  fx: {label: null},
+  marks: [
+    Plot.barY(rows, {x: "k", y: "prob", fill: "model", fx: "model", tip: true}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+md`**Chance of a bad hour (≥ ${thr} cases):** Poisson **${(100*tail(poisPmf)).toFixed(2)}%** vs bursty **${(100*tail(nbPmf)).toFixed(2)}%**, which is ${(tail(nbPmf)/tail(poisPmf)).toFixed(1)}× more often, with the same average.`
+```
+
+## Real data is bursty: overdispersion
+
+Here's the twist from the hook. A Poisson *forces* variance = mean. Real fraud breaks that:
+
+- Fraud rings and compromised merchants produce **waves** of cases, so events aren't independent.
+- 3am doesn't look like payday, so the rate isn't constant.
+
+Both push the **variance above the mean**. This is called **overdispersion**.
+
+```{python}
+#| label: fig-burst
+#| fig-cap: "Same average (3 per hour), different worlds. The bursty version has far more quiet hours and far more nightmare hours."
+k = np.arange(0, 16)
+fig, ax = plt.subplots(figsize=(7, 3.2))
+w = 0.4
+ax.bar(k - w/2, pois.pmf(k), w, label="Poisson (variance 3)", color="#3a6ea5")
+ax.bar(k + w/2, nb.pmf(k), w, label="Bursty, Negative Binomial (variance 9)", color="#e4572e")
+ax.set_xlabel("Fraud cases in one hour"); ax.set_ylabel("Probability")
+ax.spines[["top", "right"]].set_visible(False); ax.legend(frameon=False)
+fig.patch.set_alpha(0); ax.set_facecolor("none")
+plt.tight_layout(); plt.show()
+```
+
+| | Poisson | Bursty (NB) |
+|---|---|---|
+| Mean | 3 | 3 |
+| Variance | 3 | 9 |
+| Hours with **zero** fraud | `{python} pct(p0)` | `{python} pct(nb0)` |
+| Hours with **10 or more** | `{python} pct(p_ge10, 2)` | `{python} pct(nb_ge10)` |
+
+```{python}
+#| label: sim
+rng = np.random.default_rng(7)
+y = nb.rvs(720, random_state=rng)          # one month of hourly fraud counts
+m, v = y.mean(), y.var(ddof=1)
+D = (len(y) - 1) * v / m                   # index-of-dispersion statistic
+pD = stats.chi2.sf(D, len(y) - 1)
+X = np.ones((len(y), 1))
+pois_fit = sm.GLM(y, X, family=sm.families.Poisson()).fit()
+nb_fit = sm.NegativeBinomial(y, X).fit(disp=0)
+pearson_ratio = pois_fit.pearson_chi2 / pois_fit.df_resid
+alpha_hat = nb_fit.params[-1]
+```
+
+## How to detect it {#how-to-detect-it}
+
+::: {.callout-important icon="false"}
+## 🔍 The overdispersion checklist
+Run these **before** you trust any Poisson-based threshold, interval or p-value. The worked numbers come from one simulated month (720 hours) of bursty fraud counts.
+
+**1. Dispersion index: variance ÷ mean of the counts.**
+For a Poisson it should be close to 1. In our month: mean `{python} f"{m:.2f}"`, variance `{python} f"{v:.2f}"`, ratio **`{python} f"{v/m:.2f}"`**. 🚩
+*Formal version:* $(n-1)\cdot s^2/\bar{x}$ follows roughly a $\chi^2_{n-1}$ under Poisson. Here that gives p < 0.0001, so Poisson is firmly rejected.
+
+**2. Look at the zeros and the tail.**
+Compare the observed share of zero-hours with $e^{-\bar{x}}$. Observed: `{python} pct((y==0).mean())`. Poisson expects: `{python} pct(np.exp(-m))`. Then do the same for the right tail. A bar chart of observed vs expected frequencies (a "rootogram") shows the whole story in one picture.
+
+**3. After fitting a Poisson regression: Pearson χ² ÷ residual degrees of freedom.**
+It should be ≈ 1. Ours is **`{python} f"{pearson_ratio:.2f}"`**. As a rule of thumb, start worrying above about 1.5, and treat anything well above 2 as a clear problem. This is the check that matters most once you have covariates, because it measures what's left *after* the model explains what it can.
+
+**4. Fit the alternative and compare.**
+Fit a Negative Binomial. If its extra parameter α is clearly above 0 (ours: `{python} f"{alpha_hat:.2f}"`), and its AIC is much lower (ours: `{python} f"{nb_fit.aic:,.0f}"` vs `{python} f"{pois_fit.aic:,.0f}"` for Poisson), the bursty model wins. For a formal test, use a likelihood-ratio test of α = 0. Because α = 0 sits on the edge of its allowed range, halve the usual p-value. The Cameron–Trivedi regression test is another standard choice.
+
+**5. Check whether bursts cluster in time.**
+Plot the autocorrelation of hourly counts. If a high hour is usually followed by another high hour, events aren't independent. That's the fraud-ring signature, and it argues for time-series or self-exciting (Hawkes) models.
+
+**6. Find the cause before choosing the fix.**
+:::
+
+```{mermaid}
+flowchart TD
+  S[Variance ÷ mean well above 1] --> Q1{Does it shrink once you<br/>model hour, day or merchant?}
+  Q1 -->|yes| F1[Rate varies with known factors:<br/>Poisson regression with covariates]
+  Q1 -->|no| Q2{Far more zeros<br/>than expected?}
+  Q2 -->|yes| F2[Structural zeros:<br/>zero-inflated Poisson or NB]
+  Q2 -->|no| Q3{Do high hours follow<br/>high hours?}
+  Q3 -->|yes| F3[Contagion and bursts:<br/>time-series or Hawkes models]
+  Q3 -->|no| F4[Unexplained extra variance:<br/>Negative Binomial]
+```
+
+::: {.callout-note collapse="true"}
+## Show me the code (Python, statsmodels)
+```python
+import numpy as np
+import statsmodels.api as sm
+
+y = hourly_fraud_counts          # 1-D array of counts
+X = sm.add_constant(features)    # hour of day, weekday, ... (or just a constant)
+
+print("dispersion index:", y.var(ddof=1) / y.mean())
+
+pois = sm.GLM(y, X, family=sm.families.Poisson()).fit()
+print("Pearson chi2 / df:", pois.pearson_chi2 / pois.df_resid)
+
+nb = sm.NegativeBinomial(y, X).fit()
+print("alpha:", nb.params[-1], " AIC Poisson vs NB:", pois.aic, nb.aic)
+```
+:::
+
+**What to do about it:**
+
+- Switch to a **Negative Binomial**. It's a Poisson whose rate is itself random (Gamma-distributed), and it adds one parameter for the extra variance: $\text{Var} = \mu + \mu^2 / r$ (statsmodels calls $1/r$ "alpha").
+- Let λ vary with covariates (hour of day, day of week, merchant) through Poisson or NB regression.
+- Use a **zero-inflated** model when there are too many zeros.
+- And the rare opposite: **variance < mean** (underdispersion) happens when events are more regular than random, like scheduled batch payments. Poisson intervals will then be too *wide*.
+
+## When 0 is impossible
+
+```{python}
+#| label: zt
+from scipy.optimize import brentq
+target = 2.5                                   # average items per order
+lam_zt = brentq(lambda l: l / (1 - np.exp(-l)) - target, 1e-6, 50)
+kk = np.arange(1, 9)
+zt_pmf = stats.poisson(lam_zt).pmf(kk) / (1 - np.exp(-lam_zt))
+zt_var = target * (1 + lam_zt - target)
+sh_pmf = stats.poisson(target - 1).pmf(kk - 1)
+plain = stats.poisson(target)
+```
+
+Some counts can never be zero. **Items per order** is the classic case: an empty order isn't an order. The same goes for transactions per active session, or pages viewed per visit. A plain Poisson always reserves $e^{-\lambda}$ for zero. With an average of 2.5 items, that's `{python} pct(plain.pmf(0))` of probability spent on impossible empty orders.
+
+There are two standard fixes.
+
+**1. Zero-truncated Poisson.** Delete the zero and rescale the rest so it sums to 1:
+
+$$
+P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!\,\bigl(1 - e^{-\lambda}\bigr)}, \qquad k = 1, 2, \dots
+\qquad\quad
+\mathbb{E}[X] = \frac{\lambda}{1 - e^{-\lambda}}
+$$
+
+The twist is that **λ is no longer the mean**. If orders average 2.5 items, the underlying λ is about `{python} f"{lam_zt:.2f}"`.
+
+**2. Shifted Poisson.** Use 1 + Poisson(μ). Every order has one item for sure, and the *extra* items are Poisson. For a mean of 2.5, that's 1 + Poisson(1.5).
+
+They look alike but tell different stories:
+
+| Mean = 2.5 items | Zero-truncated (λ ≈ `{python} f"{lam_zt:.2f}"`) | Shifted (1 + Poisson(1.5)) | Plain Poisson(2.5) ✗ |
+|---|---|---|---|
+| Empty orders | 0% | 0% | `{python} pct(plain.pmf(0))` |
+| Single-item orders | `{python} pct(zt_pmf[0])` | `{python} pct(sh_pmf[0])` | `{python} pct(plain.pmf(1))` |
+| Variance | `{python} f"{zt_var:.2f}"` | 1.50 | 2.50 |
+
+```{python}
+#| label: fig-zt
+#| fig-cap: "Three models with the same average of 2.5 items per order. Only two of them respect the fact that empty orders don't exist."
+k0 = np.arange(0, 9)
+fig, ax = plt.subplots(figsize=(7, 3.2)); w = 0.27
+ax.bar(k0 - w, plain.pmf(k0), w, label="Plain Poisson(2.5)", color="#bbbbbb")
+ax.bar(kk, zt_pmf, w, label="Zero-truncated", color="#3a6ea5")
+ax.bar(kk + w, sh_pmf, w, label="Shifted 1 + Poisson(1.5)", color="#e4572e")
+ax.set_xlabel("Items in one order"); ax.set_ylabel("Probability"); ax.set_xticks(k0)
+ax.spines[["top", "right"]].set_visible(False); ax.legend(frameon=False)
+fig.patch.set_alpha(0); ax.set_facecolor("none")
+plt.tight_layout(); plt.show()
+```
+
+Pick the model whose *story* matches how orders happen, then check which fits your data better (compare log-likelihood or AIC). Items per order are often overdispersed too, because of bulk buyers. A **zero-truncated Negative Binomial** handles that.
+
+::: {.callout-tip}
+## Zero-truncated, zero-inflated or hurdle?
+These three names get mixed up all the time. They answer different questions about the zeros.
+:::
+
+```{mermaid}
+flowchart TD
+  Z{What about zeros?} -->|impossible| T[Zero-truncated<br/>items per order]
+  Z -->|possible, about as many<br/>as the model expects| P[Plain Poisson or NB]
+  Z -->|far more than expected| W{Where do the<br/>extra zeros come from?}
+  W -->|some units can never<br/>have the event| ZI[Zero-inflated<br/>dormant accounts and fraud]
+  W -->|a separate yes/no decision,<br/>then how many| H[Hurdle model<br/>did they buy? then how many orders]
+```
+
+- **Zero-truncated:** zero is *impossible*.
+- **Zero-inflated:** a mixture of "always zero" units and normal Poisson units. A normal unit can still produce a zero by chance.
+- **Hurdle:** one model for "zero or not", then a zero-truncated model for "how many, given at least one". Every zero comes from the first step.
+
+## Family tree
+
+```{mermaid}
+flowchart LR
+  B[Bernoulli] -->|sum of n| Bin[Binomial]
+  Bin -->|n → ∞, np = λ| P((Poisson))
+  P -->|λ itself random, Gamma| NB[Negative Binomial]
+  P -->|λ large| N[Normal λ, λ]
+  P -.->|time between events| E[Exponential]
+  P -->|remove the zero| ZT[Zero-truncated Poisson]
+  click Bin "binomial.html"
+  click B "bernoulli.html"
+  click N "normal.html"
+```
+
+## Test yourself
+
+::: {.callout-tip icon="false"}
+## ✍️ Aline's turn
+Write two or three interview-style questions with folded answers. Here's one to copy as a template:
+:::
+
+::: {.callout-note collapse="true"}
+## Q: Fraud averages 3 per hour. What's the chance of a fraud-free hour?
+$e^{-3} \approx 0.05$, so about 1 in 20. That's only true *if* the process is Poisson. With bursty fraud (variance 9), quiet hours are almost 4× more common (`{python} pct(nb0)`).
+:::
+
+## Watch and read
+
+- [An Introduction to the Poisson Distribution](https://www.youtube.com/watch?v=jmqZG6roVqU) by jbstatistics: a clear, no-nonsense walkthrough of the formula and its assumptions.
+- [Probabilities of probabilities](https://www.youtube.com/playlist?list=PLZHQObOWTQDOjmo3Y6ADm0ScWAlEXf-fp) by 3Blue1Brown: Binomial and Beta intuition, the parent side of the family tree.
+- [Overdispersion notes](https://grodri.github.io/glms/notes/overdispersion) by Germán Rodríguez (Princeton): Poisson vs Negative Binomial regression, worked through on real data.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+Your fraud team sees 3 fraud cases an hour, on average.
+How often should you expect a really bad hour, with 10 or more?
+
+If fraud followed a Poisson distribution: `{python} pct(p_ge10, 2)` of hours, about once every `{python} f"{hours_between/24:.0f}"` days.
+If fraud comes in bursts (same average of 3, variance 9): `{python} pct(nb_ge10)` of hours, roughly once a day.
+
+That's `{python} f"{ratio:.0f}"`× more bad hours, and the average hasn't moved.
+
+Poisson makes a strong promise: variance = mean. Real fraud breaks it, because rings hit in waves and 3am isn't payday. This is called overdispersion. Check variance ÷ mean, and if it's well above 1, reach for a Negative Binomial.
+
+The average tells you the typical hour. The variance tells you whether you'll be woken at 3am.
+:::

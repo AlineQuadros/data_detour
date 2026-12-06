@@ -1,0 +1,50 @@
+---
+pagetitle: "Data Detour"
+toc: false
+---
+
+```{=html}
+<div class="ig dd-hero">
+  <p class="dd-big">Data <span class="dd-de">De</span><span class="dd-tour">tour</span></p>
+  <p class="dd-tagline">The concepts worth revisiting.</p>
+</div>
+```
+
+Some concepts you learn once, use every day, and forget every year. Data Detour takes the scenic route back to them: the intuition, where they matter on the job, the traps, and the math, in that order.
+
+The detours come in three themes:
+
+- **[Probability Detours](distributions/index.qmd):** distributions, random variables, probability.
+- **[Statistics Detours](statistics/index.qmd):** hypothesis testing, confidence intervals, estimators.
+- **[Model Detours](ml/index.qmd):** regression, machine learning, evaluation.
+
+Each detour is numbered in the order it was published, and every one follows the same route:
+
+| Section | What you get |
+|---|---|
+| **The intuition** | One sentence, one picture, and a decision flowchart |
+| **On the job** | When a data scientist needs it, and what breaks if you pick the wrong one |
+| **Traps and misconceptions** | The beliefs and beginner mistakes that catch people out |
+| **The story** | What kind of process produces it |
+| **The math** | Formula, mean, variance, with derivations folded away |
+| **Play with it** | An interactive chart |
+| **Family tree** | How it connects to the others |
+| **Test yourself** | Interview-style questions with hidden answers |
+| **Watch and read** | Hand-picked videos and notes |
+
+## The distribution map
+
+```{mermaid}
+flowchart LR
+  B[Bernoulli<br/>one yes/no] -->|sum of n| Bin[Binomial<br/>k out of n]
+  Bin -->|n large, p small| P[Poisson<br/>events in a window]
+  Bin -->|n large| N[Normal]
+  P -->|λ large| N
+  P -->|rate varies| NB[Negative Binomial<br/>bursty counts]
+  click B "distributions/bernoulli.html"
+  click Bin "distributions/binomial.html"
+  click P "distributions/poisson.html"
+  click N "distributions/normal.html"
+```
+
+**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd)

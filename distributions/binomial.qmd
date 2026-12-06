@@ -1,0 +1,347 @@
+---
+title: "Detour No. 2: The Binomial Distribution"
+subtitle: "Counting successes out of n tries, and why loan books blow up when the tries hold hands."
+description: "Binomial distribution: intuition, banking examples, traps, math, confidence intervals, and correlated defaults."
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=1): return f"{100*x:.{d}f}%"
+
+# Loan book: 1,000 loans, each with a 2% chance of default
+n_loans, pd_ = 1000, 0.02
+book = stats.binom(n_loans, pd_)
+rho = 0.02                                  # small default correlation
+ab = (1 - rho) / rho
+book_corr = stats.betabinom(n_loans, pd_ * ab, (1 - pd_) * ab)
+p40, p40c = book.sf(39), book_corr.sf(39)
+loan_ratio = p40c / p40
+
+# Onboarding: 200 sign-ups, 10% convert
+signups, conv = 200, 0.10
+onb = stats.binom(signups, conv)
+p_le12 = onb.cdf(12)
+
+# Hero shape: 10 tries, p = 0.3
+hero = stats.binom(10, 0.3)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+_k = np.arange(0, 11)
+_pm = hero.pmf(_k); _mx = _pm.max()
+_bars = "".join(
+    f'<div class="ig-bar{" ig-top" if k == 3 else ""}" style="height:{100*v/_mx:.1f}%" title="P(X={k}) = {v:.3f}"><span>{k}</span></div>'
+    for k, v in zip(_k, _pm))
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Probability Detours · Detour No. 2</div>
+      <div class="ig-name">Binomial</div>
+      <div class="ig-sub">distribution</div>
+      <div class="ig-tag"><span class="ig-l">k</span> out of <span class="ig-l">n</span></div>
+      <p class="ig-q">Out of n tries, how many will succeed?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/coin-binomial.png" alt="Cartoon coin in sunglasses flipping another coin">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">The question</div>
+      <svg viewBox="0 0 200 60" class="ig-line" aria-hidden="true">
+        <g stroke="#161310" stroke-width="3">
+          <circle cx="15" cy="30" r="11" fill="#ff6b1a"/><circle cx="45" cy="30" r="11" fill="#fffaf2"/>
+          <circle cx="75" cy="30" r="11" fill="#ff6b1a"/><circle cx="105" cy="30" r="11" fill="#fffaf2"/>
+          <circle cx="135" cy="30" r="11" fill="#fffaf2"/><circle cx="165" cy="30" r="11" fill="#ff6b1a"/>
+        </g>
+      </svg>
+      <p>A <b>fixed number of yes/no tries</b>: users who convert, loans that default, payments flagged.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Two knobs</div>
+      <div class="ig-knobs">n <small>&amp;</small> p</div>
+      <p><b>n</b> = how many tries. <b>p</b> = the chance each one succeeds. A single try is a <b>Bernoulli</b>.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The fingerprint</div>
+      <div class="ig-eq">mean = <span class="ig-l">np</span><br>variance = <span class="ig-l">np(1−p)</span></div>
+      <p>The variance is always <b>smaller</b> than the mean, and it's largest when p = 0.5.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">The shape when <span class="ig-l">n</span> = 10, <span class="ig-l">p</span> = 0.3</div>
+      <div class="ig-chart">{_bars}</div>
+      <p>The most likely outcome is <b>3 out of 10</b> ({pct(hero.pmf(3))}). It's skewed for small p and symmetric at p = 0.5.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Three rules</div>
+      <p>① n is fixed in advance.<br>② The tries are <b>independent</b>.<br>③ Every try has the <b>same p</b>.</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>Tries that move together, like defaults in a recession, break rule ②. In a 1,000-loan book, a mild correlation makes a "double defaults" year <b>{loan_ratio:,.0f}×</b> more likely. Reach for the <b>Beta-Binomial</b>.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+Your loan book has **1,000 loans**, each with a **2% chance** of default. You expect 20 defaults. How likely is a terrible year with **40 or more**?
+If loans default independently (Binomial): `{python} pct(p40, 3)`, about once in `{python} f"{1/p40:,.0f}"` years.
+If defaults are even slightly correlated (correlation 0.02, because recessions hit everyone at once): `{python} pct(p40c)`, **about one year in `{python} f"{1/p40c:.0f}"`**.
+:::
+
+## The intuition
+
+> **Binomial counts the successes in a fixed number of independent yes/no tries**, when every try has the same chance p.
+
+It's the coin-flip distribution. Flip a (possibly unfair) coin n times and count heads. A single flip on its own is a **Bernoulli**(p), so the Binomial is a *sum of n Bernoullis*.
+
+```{mermaid}
+flowchart TD
+  A[Each unit is a yes/no outcome] --> B{Is the number of<br/>tries n fixed and known?}
+  B -->|no, events in a window| P[Poisson]
+  B -->|yes| C{Do you draw from a small<br/>pool without replacement?}
+  C -->|yes| H[Hypergeometric]
+  C -->|no| D{Same p for every try,<br/>and independent?}
+  D -->|yes| BIN[Binomial ✓]
+  D -->|no, p varies or tries cluster| BB[Beta-Binomial or<br/>a mixed / logistic model]
+```
+
+## On the job
+
+The Binomial is everywhere a rate is measured:
+
+- **Conversion and A/B tests.** "How many of the 50,000 users in the treatment arm finished onboarding?" The standard error of a conversion rate, $\sqrt{p(1-p)/n}$, comes straight from the Binomial variance. So does every two-proportion z-test.
+- **Monitoring.** On a day with `{python} signups` sign-ups and a usual `{python} f"{conv:.0%}"` conversion rate, you expect 20 conversions. Seeing 12 or fewer has probability `{python} pct(p_le12)`. That's unusual, but over a month you'd expect about one such day by chance alone.
+- **Credit risk.** The number of defaults in a portfolio, if loans were independent. They aren't, and that's the whole point of the hook. See below.
+- **Fraud and quality checks.** How many of the 1,000 transactions a merchant processed get flagged, or how many of the 50 sampled KYC files fail review.
+- **Modelling.** **Logistic regression** is a Bernoulli/Binomial GLM. It predicts p for each customer, through a logit link. Gradient boosting with `binary:logistic` does the same with trees.
+
+::: {.callout-warning}
+## What happens if you pick the wrong distribution?
+The Binomial's weak spot is **independence**. When tries move together, the average is still right, but the spread is badly underestimated.
+
+| Where you use it | What goes wrong |
+|---|---|
+| **Credit risk** | Treating defaults as independent makes a bad year look nearly impossible. With 1,000 loans at 2% PD, a mild correlation of 0.02 turns a 1-in-`{python} f"{1/p40:,.0f}"` event into a 1-in-`{python} f"{1/p40c:.0f}"` event. Capital and provisions end up far too thin. |
+| **A/B tests** | If you randomise by *session* but the same users come back many times, the "tries" are clustered. The Binomial standard error is too small, and you'll call winners that aren't real. |
+| **Conversion forecasts** | If p varies by channel, day or segment, the pooled Binomial interval is too narrow, and dashboards flag normal days as anomalies. |
+| **Tiny samples** | "0 frauds in 300 transactions, so the fraud rate is 0%." The usual interval collapses to 0 ± 0. See [confidence intervals](#confidence-intervals-for-a-rate). |
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"Binomial is the safe, flexible choice for counts."** It's the opposite. Its variance np(1−p) is always *below* its mean, so it's even less able to handle bursty data than a Poisson. And it needs a known n.
+- **"More data fixes it."** Adding loans to a correlated portfolio doesn't shrink the relative risk the way the Binomial promises. Correlation sets a floor on the spread that no sample size removes.
+- **"It's only symmetric when n is large."** It's symmetric whenever p = 0.5, for any n. For small p it's skewed right, and for large p it's skewed left.
+- **"The Normal approximation always works for big n."** It also needs np and n(1−p) to be large enough. A common rule of thumb is both ≥ 10. With n = 10,000 and p = 0.0002, np = 2, so use a Poisson instead.
+
+**Beginner mistakes**
+
+- **Sampling without replacement from a small pool.** Auditing 50 of a merchant's 200 transactions isn't Binomial, because each draw changes what's left. Use the **Hypergeometric**. It only matters when the sample is a big chunk of the pool (more than about 10%).
+- **Counting until the first success.** "How many calls until a customer agrees?" has no fixed n. That's a **Geometric** distribution (or a **Negative Binomial** for the r-th success).
+- **Counting users twice.** Sessions, clicks and transactions from the same person aren't independent tries. Aggregate to the unit you randomised on.
+- **Using the Wald interval near 0 or 1.** See the next section.
+
+## The story behind it
+
+Picture 5 tries with p = 0.3, and ask for exactly 2 successes. One way is ✓✓✗✗✗, with probability $0.3^2 \cdot 0.7^3$. But the 2 successes could sit in any 2 of the 5 slots, and there are $\binom{5}{2} = 10$ ways to choose them. Each way has the same probability, so:
+
+$$
+P(X = 2) = 10 \times 0.3^2 \times 0.7^3 \approx `{python} f"{stats.binom(5,0.3).pmf(2):.3f}"`
+$$
+
+That's the whole formula: **(number of arrangements) × (probability of one arrangement)**.
+
+## The math
+
+$$
+P(X = k) = \binom{n}{k}\, p^k (1-p)^{n-k}, \qquad k = 0, 1, \dots, n
+$$
+
+::: {.eq-say}
+The probability of exactly k successes equals the number of ways to place k successes among n tries, times the chance of k successes, times the chance of n − k failures.
+:::
+
+| Property | Value |
+|---|---|
+| Mean | $np$ |
+| Variance | $np(1-p)$, always less than the mean |
+| Most likely value | $\lfloor (n+1)p \rfloor$ |
+| Sum of independent Binomials with the same p | Binomial($n_1 + n_2$, p) |
+| Single try (n = 1) | Bernoulli(p) |
+| n large, p small | ≈ Poisson(np) |
+| np and n(1−p) both ≥ 10 | ≈ Normal(np, np(1−p)) |
+
+::: {.callout-note collapse="true"}
+## Why is the variance np(1−p)?
+A single Bernoulli try $X_i$ is 1 with probability p and 0 otherwise. So $E[X_i] = p$ and $E[X_i^2] = p$, which gives $\text{Var}(X_i) = p - p^2 = p(1-p)$.
+
+The Binomial is $X = X_1 + \dots + X_n$. For **independent** tries, variances add: $\text{Var}(X) = n\,p(1-p)$.
+
+That word *independent* is doing all the work. With a pairwise correlation ρ between tries, the variance becomes $np(1-p)\,[1 + (n-1)\rho]$. With n = 1,000, even ρ = 0.02 multiplies the variance by about 21.
+:::
+
+## Play with it
+
+Move the sliders. The dashed curve is the Normal approximation. Watch it fail when np or n(1−p) gets small.
+
+```{ojs}
+//| echo: false
+viewof n = Inputs.range([1, 200], {value: 20, step: 1, label: "Number of tries n"})
+viewof p = Inputs.range([0.01, 0.99], {value: 0.1, step: 0.01, label: "Success chance p"})
+```
+
+```{ojs}
+//| echo: false
+pmf = {
+  const out = [Math.pow(1 - p, n)];
+  for (let k = 1; k <= n; k++) out.push(out[k-1] * (n - k + 1) / k * p / (1 - p));
+  return out;
+}
+mu = n * p
+sd = Math.sqrt(n * p * (1 - p))
+lo = Math.max(0, Math.floor(mu - 5 * sd) - 1)
+hi = Math.min(n, Math.ceil(mu + 5 * sd) + 1)
+bars = pmf.map((v, k) => ({k, v})).filter(d => d.k >= lo && d.k <= hi)
+curve = d3.range(lo, hi + 0.01, (hi - lo) / 200).map(x => ({x, y: Math.exp(-((x - mu) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI))}))
+Plot.plot({
+  height: 300, marginLeft: 50,
+  x: {label: "Number of successes"},
+  y: {label: "Probability", percent: true, grid: true},
+  marks: [
+    Plot.rectY(bars, {x1: d => d.k - 0.4, x2: d => d.k + 0.4, y: "v", fill: "#e4572e", tip: true}),
+    Plot.line(curve, {x: "x", y: "y", stroke: "#22223b", strokeWidth: 2, strokeDasharray: "5,4"}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+ok = n * p >= 10 && n * (1 - p) >= 10
+md`**Mean** np = ${mu.toFixed(1)} · **Variance** np(1−p) = ${(sd*sd).toFixed(2)} · Normal approximation: ${ok ? "✅ fine (np and n(1−p) both ≥ 10)" : "⚠️ risky (np = " + mu.toFixed(1) + ", n(1−p) = " + (n - mu).toFixed(1) + ")"}`
+```
+
+## Confidence intervals for a rate
+
+Every conversion rate, default rate and fraud rate you report is a Binomial estimate $\hat p = k/n$. How you put an interval around it matters more than people think.
+
+```{python}
+#| label: ci
+from statsmodels.stats.proportion import proportion_confint
+cases = [(0, 300), (3, 50), (500, 5000)]
+rows = []
+for k, n_ in cases:
+    ph = k / n_; se = np.sqrt(ph * (1 - ph) / n_)
+    w = (ph - 1.96 * se, ph + 1.96 * se)          # textbook Wald, unclipped
+    wl = proportion_confint(k, n_, method="wilson")
+    rows.append((k, n_, w, wl))
+ci_tbl = "\n".join(
+    f"| {k} out of {n_:,} | {k/n_:.1%} | {w[0]:.1%} to {w[1]:.1%} | {wl[0]:.1%} to {wl[1]:.1%} |"
+    for k, n_, w, wl in rows)
+```
+
+- The textbook **Wald interval**, $\hat p \pm 1.96\sqrt{\hat p(1-\hat p)/n}$, is the one everyone learns. It behaves badly when p is near 0 or 1, or n is small. That's exactly where fraud and default rates live. Look at the table: with 0 events it claims a width of zero, and with 3 out of 50 its lower end is a *negative* rate.
+- The **Wilson interval** fixes this and is just as easy to compute (`proportion_confint(k, n, method="wilson")` in statsmodels). It's a good default.
+
+```{python}
+#| output: asis
+print("| Observed | Rate | Wald 95% | Wilson 95% |\n|---|---|---|---|\n" + ci_tbl)
+```
+
+::: {.callout-tip}
+## The rule of three
+Saw **zero** events in n tries? A quick 95% upper bound for the true rate is **3/n**. Zero frauds in 300 transactions means the rate is plausibly anywhere up to about 1%, not "0%".
+:::
+
+## Real data is lumpy: overdispersion again
+
+Just like the Poisson, the Binomial makes a promise about the spread: variance = np(1−p). It breaks when p differs between units (branches, days, merchants) or when tries are correlated.
+
+```{python}
+#| label: fig-loans
+#| fig-cap: "Defaults in a 1,000-loan book with 2% PD. Same average (20), but correlated defaults put real probability on years that the Binomial calls impossible."
+k = np.arange(0, 81)
+fig, ax = plt.subplots(figsize=(7, 3.2))
+ax.bar(k, book.pmf(k), width=0.9, color="#3a6ea5", label="Independent (Binomial)")
+ax.step(k, book_corr.pmf(k), where="mid", color="#e4572e", lw=2.2, label="Correlated, ρ = 0.02 (Beta-Binomial)")
+ax.axvline(39.5, color="#888", ls="--", lw=1); ax.text(41, ax.get_ylim()[1]*0.8, "40+ defaults", color="#555")
+ax.set_xlabel("Defaults in one year"); ax.set_ylabel("Probability")
+ax.spines[["top", "right"]].set_visible(False); ax.legend(frameon=False)
+fig.patch.set_alpha(0); ax.set_facecolor("none")
+plt.tight_layout(); plt.show()
+```
+
+**How to detect it.** Group your data into units that should share the same p, such as days, branches or merchants. Compare the observed variance of the success *rates* across groups with the Binomial expectation $\bar p(1-\bar p)/n$. If the observed variance is well above that, p varies or the tries cluster. In a logistic regression on grouped data, the same Pearson χ² ÷ df check from the [Poisson page](poisson.qmd#how-to-detect-it) applies.
+
+**What to do about it.**
+
+- **Beta-Binomial**: lets p itself vary according to a Beta distribution. It's the Binomial's version of the Negative Binomial.
+- **Logistic regression with covariates**: explain *why* p varies (segment, channel, macro conditions).
+- **Mixed models or cluster-robust standard errors**: for repeated tries from the same user, branch or merchant.
+- In credit risk, portfolio models such as the Vasicek one-factor model build correlation in explicitly.
+
+## Family tree
+
+```{mermaid}
+flowchart LR
+  B[Bernoulli<br/>one try] -->|sum of n| BIN((Binomial))
+  BIN -->|n → ∞, np = λ| P[Poisson]
+  BIN -->|np, n·1−p ≥ 10| N[Normal]
+  BIN -->|p varies, Beta| BB[Beta-Binomial]
+  BIN -.->|without replacement| H[Hypergeometric]
+  BIN -.->|tries until first success| G[Geometric]
+  click B "bernoulli.html"
+  click P "poisson.html"
+  click N "normal.html"
+```
+
+## Test yourself
+
+::: {.callout-tip icon="false"}
+## ✍️ Aline's turn
+Write two or three interview-style questions with folded answers. Here's one to copy as a template:
+:::
+
+::: {.callout-note collapse="true"}
+## Q: Each transaction is fraud with p = 0.002. A merchant processes 1,000 a day. What's the chance of at least one fraud?
+$1 - (1-0.002)^{1000} \approx 1 - e^{-2} \approx 0.865$. The shortcut uses the Poisson approximation with λ = np = 2, which is valid here because n is large and p is small. The exact Binomial answer is `{python} f"{stats.binom(1000,0.002).sf(0):.3f}"`.
+:::
+
+## Watch and read
+
+- [An Introduction to the Binomial Distribution](https://www.youtube.com/watch?v=qIzC1-9PwQo) by jbstatistics: the formula and its assumptions, step by step.
+- [Probabilities of probabilities](https://www.youtube.com/playlist?list=PLZHQObOWTQDOjmo3Y6ADm0ScWAlEXf-fp) by 3Blue1Brown: what to do when p itself is uncertain. It's the intuition behind the Beta-Binomial.
+- [Interval Estimation for a Binomial Proportion](https://doi.org/10.1214/ss/1009213286) by Brown, Cai and DasGupta (Statistical Science, 2001): the classic paper on why the Wald interval misbehaves.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+Your loan book has 1,000 loans, each with a 2% chance of default. You expect 20 defaults.
+How likely is a terrible year with 40 or more?
+
+Textbook Binomial (independent loans): `{python} pct(p40, 3)`. Once in `{python} f"{1/p40:,.0f}"` years. Basically never.
+Add a tiny default correlation of 0.02, because recessions hit everyone at once: `{python} pct(p40c)`. About one year in `{python} f"{1/p40c:.0f}"`.
+
+Same average. `{python} f"{loan_ratio:,.0f}"`× more likely disaster.
+
+The Binomial quietly assumes your tries are independent. In credit risk, they almost never are. Check whether your rates vary more across days, branches or segments than np(1−p) allows, and if they do, reach for a Beta-Binomial or model the correlation directly.
+
+Independence is an assumption, not a fact.
+:::
