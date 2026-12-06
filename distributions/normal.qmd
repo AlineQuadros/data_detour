@@ -294,18 +294,6 @@ flowchart LR
   click LN "lognormal.html"
 ```
 
-## Test yourself
-
-::: {.callout-tip icon="false"}
-## ✍️ Aline's turn
-Write two or three interview-style questions with folded answers. Here's one to copy as a template:
-:::
-
-::: {.callout-note collapse="true"}
-## Q: Transaction amounts are heavily skewed. Can you still use a z-test to compare average spend between two groups?
-Often yes, because the test is about the *averages*, and the CLT makes averages approximately Normal when the samples are large enough. But "large enough" depends on the skew. With very skewed data, check by simulation or bootstrap, or compare on the log scale or with a non-parametric test. And remember a test on log(amount) compares geometric means, not arithmetic means.
-:::
-
 ## Watch and read
 
 - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) by 3Blue1Brown: a beautiful visual explanation of why sums turn into bell curves.

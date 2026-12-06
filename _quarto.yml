@@ -23,6 +23,8 @@ website:
         text: Statistics Detours
       - href: ml/index.qmd
         text: Model Detours
+      - href: tests.qmd
+        text: Test yourself
   sidebar:
     - title: "Probability Detours"
       contents:

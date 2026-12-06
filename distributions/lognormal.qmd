@@ -334,18 +334,6 @@ flowchart LR
   click P "poisson.html"
 ```
 
-## Test yourself
-
-::: {.callout-tip icon="false"}
-## ✍️ Aline's turn
-Write two or three interview-style questions with folded answers. Here's one to copy as a template:
-:::
-
-::: {.callout-note collapse="true"}
-## Q: You trained a regression on log(transaction amount). To forecast next month's total volume, you exponentiate each prediction and add them up. What's wrong?
-Exponentiating a prediction of log(y) gives the conditional **median** (geometric mean), not the conditional mean, so the total is biased low. With residual variance σ² on the log scale, the mean is $e^{\sigma^2/2}$ times larger: for σ ≈ `{python} f"{sg:.2f}"` that's ×`{python} f"{retrans:.2f}"`. Fix it with that factor (if the residuals are Normal), with Duan's smearing estimate, or by fitting a model for the mean directly, such as a Gamma or Tweedie GLM with a log link.
-:::
-
 ## Watch and read
 
 - [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) by 3Blue1Brown: why sums turn into bell curves. Swap "sum" for "sum of logs" and you have the log-normal.

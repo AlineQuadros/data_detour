@@ -459,18 +459,6 @@ flowchart LR
   click N "normal.html"
 ```
 
-## Test yourself
-
-::: {.callout-tip icon="false"}
-## ✍️ Aline's turn
-Write two or three interview-style questions with folded answers. Here's one to copy as a template:
-:::
-
-::: {.callout-note collapse="true"}
-## Q: Fraud averages 3 per hour. What's the chance of a fraud-free hour?
-$e^{-3} \approx 0.05$, so about 1 in 20. That's only true *if* the process is Poisson. With bursty fraud (variance 9), quiet hours are almost 4× more common (`{python} pct(nb0)`).
-:::
-
 ## Watch and read
 
 - [An Introduction to the Poisson Distribution](https://www.youtube.com/watch?v=jmqZG6roVqU) by jbstatistics: a clear, no-nonsense walkthrough of the formula and its assumptions.

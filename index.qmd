@@ -73,8 +73,9 @@ Each detour is numbered in the order it was published, and every one follows the
 | **The math** | Formula, mean, variance, with derivations folded away |
 | **Play with it** | An interactive chart |
 | **Family tree** | How it connects to the others |
-| **Test yourself** | Interview-style questions with hidden answers |
 | **Watch and read** | Hand-picked videos and notes |
+
+Want to check what stuck? The interview-style questions from every detour live on one page: **[Test yourself](tests.qmd)**.
 
 ## How the distributions connect
 

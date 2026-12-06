@@ -312,18 +312,6 @@ flowchart LR
   click N "normal.html"
 ```
 
-## Test yourself
-
-::: {.callout-tip icon="false"}
-## ✍️ Aline's turn
-Write two or three interview-style questions with folded answers. Here's one to copy as a template:
-:::
-
-::: {.callout-note collapse="true"}
-## Q: Each transaction is fraud with p = 0.002. A merchant processes 1,000 a day. What's the chance of at least one fraud?
-$1 - (1-0.002)^{1000} \approx 1 - e^{-2} \approx 0.865$. The shortcut uses the Poisson approximation with λ = np = 2, which is valid here because n is large and p is small. The exact Binomial answer is `{python} f"{stats.binom(1000,0.002).sf(0):.3f}"`.
-:::
-
 ## Watch and read
 
 - [An Introduction to the Binomial Distribution](https://www.youtube.com/watch?v=qIzC1-9PwQo) by jbstatistics: the formula and its assumptions, step by step.
