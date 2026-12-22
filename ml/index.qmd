@@ -14,6 +14,12 @@ When I review models, the hard questions are rarely about the algorithm. Is this
 So these detours go back to the foundations: the trade-offs every model makes, what each classic model is good and bad at, and how to evaluate them honestly.
 :::
 
+## Pick your detour
+
+| Your question | Detour |
+|---|---|
+| Should my output layer use sigmoid or softmax? Can labels share the pie? | [No. 6: Sigmoid vs Softmax](sigmoid-softmax.qmd) |
+
 ## Coming up
 
 Bias vs variance, why choosing a loss function means choosing a distribution, the pros and cons of the classic models, and how to evaluate them honestly.

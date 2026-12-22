@@ -44,6 +44,14 @@ website:
               href: distributions/normal.qmd
             - text: "No. 5 · Log-normal"
               href: distributions/lognormal.qmd
+    - title: "Model Detours"
+      contents:
+        - text: "All model detours"
+          href: ml/index.qmd
+        - section: "Output layers"
+          contents:
+            - text: "No. 6 · Sigmoid vs Softmax"
+              href: ml/sigmoid-softmax.qmd
   page-footer:
     center: "Data Detour by Aline · The concepts worth revisiting"
 
