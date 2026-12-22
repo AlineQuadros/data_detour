@@ -48,7 +48,7 @@ resources:
     </div>
   </div>
 
-  <div class="sx-flowwrap sx-card" style="background:var(--paper)">
+  <div class="sx-flowwrap sx-card" style="background:#fffaf2">
     <div class="sx-h" style="text-align:center;margin-bottom:10px">Which one do I need?</div>
     <div class="sx-flow">
       <div class="sx-q-node">Can one example have<br>more than one label?</div>
