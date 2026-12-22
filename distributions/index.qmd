@@ -30,3 +30,20 @@ Which distribution fits depends on **what you are counting or measuring**:
 | A positive amount with a long right tail, that grows by multiplying | Log-normal | [No. 5](lognormal.qmd) |
 
 Random variables, expectation and the rules of probability are coming here too.
+
+## How the distributions connect
+
+```{mermaid}
+flowchart LR
+  B[Bernoulli<br/>one yes/no] -->|sum of n| Bin[Binomial<br/>k out of n]
+  Bin -->|n large, p small| P[Poisson<br/>events in a window]
+  Bin -->|n large| N[Normal]
+  P -->|λ large| N
+  P -->|rate varies| NB[Negative Binomial<br/>bursty counts]
+  N -->|exponentiate| LN[Log-normal<br/>things that multiply]
+  click B "bernoulli.html"
+  click Bin "binomial.html"
+  click P "poisson.html"
+  click N "normal.html"
+  click LN "lognormal.html"
+```
