@@ -1,0 +1,109 @@
+---
+title: "Detour No. 6: Sigmoid vs Softmax"
+subtitle: "Same scores in, very different probabilities out. When labels share the pie, and when they don't."
+description: "Sigmoid vs softmax: independent per-label probabilities for multilabel problems vs probabilities that compete and sum to 1 for multiclass, with a banking example, a decision flowchart and the common traps."
+image: images/sigmoid-vs-softmax-card.png
+resources:
+  - images/*.png
+---
+
+```{=html}
+<div class="ig sx column-page">
+  <span class="sx-kicker">Model Detour · Output layers</span>
+  <div class="sx-title"><span class="sx-t-blue">Sigmoid</span><span class="sx-vs">vs</span><span class="sx-t-orange">Softmax</span></div>
+  <span class="sx-tag">Share the pie, or don't?</span>
+  <p class="sx-q">Same scores in, very different probabilities out. One lets every label say "yes". The other makes them fight over 100%.</p>
+
+  <div class="sx-input">
+    <div class="sx-receipt">✈ AIRLINE TICKET · £420<br>card in EUR · merchant: UK</div>
+    <span class="sx-arrow">→</span>
+    <div><div class="sx-h" style="font-size:1rem">Model scores (logits <i style="text-transform:none;font-family:Georgia">z</i>)</div>
+      <div class="sx-logits"><span class="sx-chip">travel <b>2.5</b></span><span class="sx-chip">foreign currency <b>1.7</b></span><span class="sx-chip">groceries <b>−3.5</b></span></div></div>
+  </div>
+
+  <div class="sx-duo">
+    <div class="sx-card sx-side sx-sig">
+      <div class="sx-name">Sigmoid</div>
+      <div class="sx-motto">Each label on its own</div>
+      <div class="sx-formula">σ(z<sub>k</sub>) = <span class="sx-frac"><span>1</span><span>1 + e<sup>−z<sub>k</sub></sup></span></span></div>
+      <div class="sx-bars">
+        <div class="sx-row"><span>travel</span><div class="sx-track"><div class="sx-fill" style="width:92.4%"></div><div class="sx-thr"></div></div><span class="sx-val">0.92</span></div>
+        <div class="sx-row"><span>foreign currency</span><div class="sx-track"><div class="sx-fill" style="width:84.6%"></div><div class="sx-thr"></div></div><span class="sx-val">0.85</span></div>
+        <div class="sx-row"><span>groceries</span><div class="sx-track"><div class="sx-fill" style="width:2.9%"></div><div class="sx-thr"></div></div><span class="sx-val">0.03</span></div>
+      </div>
+      <div class="sx-sum"><span>Total</span><span class="sx-big">1.80</span><span>no rule, any total is fine</span></div>
+      <div class="sx-verdict">Dashed line = threshold 0.5 per label. Answer:<br><span><span class="sx-pill sx-yes">travel</span><span class="sx-pill sx-yes">foreign currency</span><span class="sx-pill sx-no">groceries</span></span><br>Several yeses at once: <b>multilabel</b>.</div>
+    </div>
+    <div class="sx-card sx-side sx-soft">
+      <div class="sx-name">Softmax</div>
+      <div class="sx-motto">Labels compete for 100%</div>
+      <div class="sx-formula">softmax(z)<sub>k</sub> = <span class="sx-frac"><span>e<sup>z<sub>k</sub></sup></span><span>Σ<sub>j</sub> e<sup>z<sub>j</sub></sup></span></span></div>
+      <div class="sx-bars">
+        <div class="sx-row"><span>travel</span><div class="sx-track"><div class="sx-fill" style="width:68.9%"></div></div><span class="sx-val">0.69</span></div>
+        <div class="sx-row"><span>foreign currency</span><div class="sx-track"><div class="sx-fill" style="width:30.9%"></div></div><span class="sx-val">0.31</span></div>
+        <div class="sx-row"><span>groceries</span><div class="sx-track"><div class="sx-fill" style="width:.4%"></div></div><span class="sx-val">0.00</span></div>
+      </div>
+      <div class="sx-sum"><span>Total</span><span class="sx-big">1.00</span><span>always, by construction</span></div>
+      <div class="sx-verdict">Pick the biggest slice (argmax). Answer:<br><span><span class="sx-pill sx-yes">travel</span><span class="sx-pill sx-no">foreign currency</span><span class="sx-pill sx-no">groceries</span></span><br>Exactly one winner: <b>multiclass</b>. Foreign currency lost points just because travel was strong.</div>
+    </div>
+  </div>
+
+  <div class="sx-flowwrap sx-card" style="background:#fffaf2">
+    <div class="sx-h" style="text-align:center;margin-bottom:10px">Which one do I need?</div>
+    <div class="sx-flow">
+      <div class="sx-q-node">Can one example have<br>more than one label?</div>
+      <div class="sx-split"><i style="left:25%"></i><i style="left:75%"></i></div>
+      <div class="sx-branches">
+        <div class="sx-branch">
+          <span class="sx-edge-label">Yes · multilabel</span><div class="sx-edge"></div>
+          <div class="sx-card sx-step sx-b"><b>K sigmoid outputs</b><small>one yes/no coin per label</small></div><div class="sx-edge"></div>
+          <div class="sx-card sx-step sx-b"><b>Binary cross-entropy</b><small><code style="background:rgba(255,255,255,.18)">BCEWithLogitsLoss</code></small></div><div class="sx-edge"></div>
+          <div class="sx-card sx-step sx-b"><b>Threshold each label</b><small>tune per label, rare ones too</small></div>
+        </div>
+        <div class="sx-branch">
+          <span class="sx-edge-label">No · multiclass</span><div class="sx-edge"></div>
+          <div class="sx-card sx-step sx-o"><b>One softmax over K</b><small>one pie, K slices</small></div><div class="sx-edge"></div>
+          <div class="sx-card sx-step sx-o"><b>Categorical cross-entropy</b><small><code>CrossEntropyLoss</code></small></div><div class="sx-edge"></div>
+          <div class="sx-card sx-step sx-o"><b>Take the argmax</b><small>the single biggest slice wins</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sx-trio">
+    <div class="sx-card sx-trap"><div class="sx-h">⚠ Wrong pick</div><p>Softmax on a multilabel problem: a travel payment in a foreign currency can never get both labels above 0.5, so "foreign currency" gets missed whenever travel is confident.</p></div>
+    <div class="sx-card"><div class="sx-h">Fun fact</div><p>With only 2 classes they're the same thing: softmax of <i>(z, 0)</i> is exactly <i>σ(z)</i>. Sigmoid is a two-slice softmax.</p></div>
+    <div class="sx-card"><div class="sx-h">Code trap</div><p>Feed <b>raw logits</b> to <code>BCEWithLogitsLoss</code> and <code>CrossEntropyLoss</code>. They apply sigmoid/softmax inside, so applying it twice silently hurts training.</p></div>
+  </div>
+
+  <div class="sx-foot" style="padding-left:110px"><span>The concepts worth revisiting</span><span class="sx-wm">Data <span class="sx-de">De</span><span class="sx-tour">tour</span></span></div>
+</div>
+```
+
+::: {.hook}
+A model gives you one score per label. Whether those scores turn into probabilities that **compete** or that **stand on their own** is decided by one line of code in the output layer, and picking the wrong one quietly breaks the model.
+:::
+
+## The one-line version
+
+- **Sigmoid** squashes each score into its own probability between 0 and 1. Labels don't affect each other, so several can be "yes" at once. Use it when an example can have **many labels** (multilabel).
+- **Softmax** turns all the scores into one probability distribution that sums to 1. Raising one label lowers the others. Use it when an example has **exactly one label** (multiclass).
+
+## In code
+
+```python
+import torch
+import torch.nn as nn
+
+# Multilabel: K independent yes/no questions
+head = nn.Linear(hidden, K)
+loss = nn.BCEWithLogitsLoss()      # applies the sigmoid inside
+probs = torch.sigmoid(head(x))     # only at prediction time
+labels = probs > thresholds         # one threshold per label
+
+# Multiclass: one answer out of K
+head = nn.Linear(hidden, K)
+loss = nn.CrossEntropyLoss()       # applies the (log-)softmax inside
+probs = torch.softmax(head(x), dim=-1)
+label = probs.argmax(dim=-1)
+```

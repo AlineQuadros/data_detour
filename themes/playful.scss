@@ -142,3 +142,395 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
 .wild-reveal { margin-top: .9rem; border-top: 2px dashed #161310; padding-top: .7rem; }
 .wild-reveal p { margin: 0 0 .4rem; }
 .wild-score { font-weight: 800; position: sticky; top: 70px; z-index: 2; background: #f4e9d8; border: 2px solid #161310; border-radius: 999px; display: inline-block; padding: .2rem .9rem; }
+
+/* ---------- Sigmoid vs softmax visual (Detour No. 6) ---------- */
+.sx-kicker {
+  font-weight: 800;
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  border-bottom: 3px solid $ig-orange;
+  display: inline-block;
+  padding-bottom: 2px;
+}
+.anton {
+  font-family: Anton,Impact,sans-serif;
+  text-transform: uppercase;
+}
+.sx-title {
+  font-family: Anton,Impact,sans-serif;
+  font-size: clamp(2.4rem,6.5vw,5rem);
+  line-height: .95;
+  text-transform: uppercase;
+  font-style: italic;
+  margin: .3rem 0 0;
+}
+.sx-title .sx-vs {
+  font-size: .5em;
+  vertical-align: middle;
+  background: $ig-ink;
+  color: $ig-cream;
+  padding: .05em .3em;
+  border-radius: .2em;
+  font-style: normal;
+  margin: 0 .15em;
+}
+.sx-t-blue {
+  color: $ig-blue;
+}
+.sx-t-orange {
+  color: $ig-orange;
+}
+.sx-tag {
+  display: inline-block;
+  margin: .8rem 0 .4rem;
+  background: $ig-orange;
+  font-family: Anton,Impact,sans-serif;
+  text-transform: uppercase;
+  font-size: 1.35rem;
+  padding: .25rem .9rem;
+  transform: rotate(-3deg);
+}
+.sx-q {
+  font-family: Georgia,serif;
+  font-style: italic;
+  font-size: 1.15rem;
+  margin: .4rem 0 0;
+  max-width: 52ch;
+}
+.sx-card {
+  background: #fffaf2;
+  border: 3px solid $ig-ink;
+  border-radius: 1rem;
+  padding: 16px 18px;
+  box-shadow: 5px 5px 0 $ig-ink;
+}
+.sx-h {
+  font-family: Anton,Impact,sans-serif;
+  text-transform: uppercase;
+  font-size: 1.2rem;
+  letter-spacing: .02em;
+}
+.sx-input {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 22px 0 18px;
+  flex-wrap: wrap;
+}
+.sx-receipt {
+  font-family: "Courier New",monospace;
+  font-weight: 700;
+  background: #fff;
+  border: 3px dashed $ig-ink;
+  padding: 10px 14px;
+  border-radius: .6rem;
+  transform: rotate(-1.5deg);
+}
+.sx-logits {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sx-chip {
+  border: 3px solid $ig-ink;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 800;
+  background: #fff;
+}
+.sx-chip b {
+  font-family: Georgia,serif;
+  font-style: italic;
+}
+.sx-arrow {
+  font-family: Anton;
+  font-size: 1.8rem;
+}
+.sx-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.sx-side {
+  padding: 18px 20px 20px;
+}
+.sx-side.sx-sig {
+  background: $ig-blue;
+  color: #fff;
+}
+.sx-side.sx-sig .sx-formula,.sx-side.sx-sig .sx-sum {
+  background: rgba(255,255,255,.12);
+  border-color: #fff;
+}
+.sx-side .sx-name {
+  font-family: Anton,Impact,sans-serif;
+  text-transform: uppercase;
+  font-size: 2.4rem;
+  line-height: 1;
+  font-style: italic;
+}
+.sx-side .sx-motto {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  font-size: .8rem;
+  margin-top: 4px;
+}
+.sx-formula {
+  font-family: Georgia,serif;
+  font-style: italic;
+  font-size: 1.25rem;
+  text-align: center;
+  border: 2px solid $ig-ink;
+  border-radius: .6rem;
+  padding: 8px;
+  margin: 12px 0;
+}
+.sx-formula .sx-frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  margin: 0 4px;
+}
+.sx-formula .sx-frac span:first-child {
+  border-bottom: 2px solid currentColor;
+  padding: 0 4px;
+}
+.sx-bars {
+  margin: 14px 0 6px;
+}
+.sx-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 56px;
+  line-height: 1.1;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-weight: 800;
+}
+.sx-track {
+  height: 26px;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  position: relative;
+  background: rgba(0,0,0,.05);
+}
+.sx-sig .sx-track {
+  background: rgba(255,255,255,.1);
+}
+.sx-fill {
+  height: 100%;
+  border-radius: 2px;
+}
+.sx-sig .sx-fill {
+  background: $ig-orange;
+}
+.sx-soft .sx-fill {
+  background: $ig-blue;
+}
+.sx-thr {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: 50%;
+  border-left: 3px dashed currentColor;
+}
+.sx-val {
+  text-align: right;
+  font-family: Georgia,serif;
+  font-weight: 700;
+}
+.sx-sum {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 2px dashed $ig-ink;
+  border-radius: .6rem;
+  padding: 8px 12px;
+  margin-top: 12px;
+  font-weight: 800;
+}
+.sx-sum .sx-big {
+  font-family: Anton;
+  font-size: 1.8rem;
+}
+.sx-verdict {
+  margin-top: 12px;
+  font-size: .98rem;
+  line-height: 1.4;
+}
+.sx-pill {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  border: 2px solid currentColor;
+  margin: 2px 2px 0 0;
+  font-size: .85rem;
+}
+.sx-pill.sx-yes {
+  background: $ig-orange;
+  color: $ig-ink;
+  border-color: $ig-ink;
+}
+.sx-soft .sx-pill.sx-yes {
+  background: $ig-blue;
+  color: #fff;
+}
+.sx-pill.sx-no {
+  opacity: .6;
+}
+.sx-flowwrap {
+  margin-top: 22px;
+}
+.sx-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sx-q-node {
+  background: $ig-ink;
+  color: $ig-cream;
+  font-family: Anton;
+  text-transform: uppercase;
+  font-size: 1.3rem;
+  padding: 10px 22px;
+  border-radius: .8rem;
+  box-shadow: 5px 5px 0 $ig-orange;
+  text-align: center;
+}
+.sx-branches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  width: 100%;
+  margin-top: 0;
+}
+.sx-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sx-edge {
+  width: 3px;
+  height: 22px;
+  background: $ig-ink;
+}
+.sx-edge-label {
+  font-family: Anton;
+  text-transform: uppercase;
+  background: $ig-cream;
+  border: 3px solid $ig-ink;
+  border-radius: 999px;
+  padding: 0 12px;
+  font-size: 1rem;
+}
+.sx-step {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  padding: 10px 14px;
+}
+.sx-step small {
+  display: block;
+  font-weight: 700;
+  opacity: .8;
+  margin-top: 2px;
+}
+.sx-step.sx-b {
+  background: $ig-blue;
+  color: #fff;
+}
+.sx-step.sx-o {
+  background: $ig-orange;
+}
+.sx-split {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 22px;
+  position: relative;
+}
+.sx-split::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 25%;
+  right: 25%;
+  border-top: 3px solid $ig-ink;
+}
+.sx-split::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 0;
+}
+.sx-split i {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 22px;
+  background: $ig-ink;
+}
+.sx-trio {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+  margin-top: 22px;
+}
+.sx-trio p {
+  margin: .4rem 0 0;
+  font-size: .95rem;
+  line-height: 1.4;
+}
+.sx-trap {
+  background: #ffe0cc;
+}
+.sx code {
+  font-family: "Courier New",monospace;
+  font-weight: 700;
+  background: rgba(0,0,0,.07);
+  padding: 0 4px;
+  border-radius: 4px;
+  color: inherit;
+}
+.sx-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+  font-weight: 800;
+}
+.sx-wm {
+  font-family: Anton;
+  text-transform: uppercase;
+  font-size: 1.4rem;
+}
+.sx-wm .sx-de {
+  color: $ig-orange;
+}
+.sx-wm .sx-tour {
+  color: $ig-blue;
+}
+@media (max-width: 760px) {
+  .sx-row {
+    grid-template-columns: 84px 1fr 44px;
+  }
+  .sx-sum {
+    gap: 10px;
+  }
+  .sx-sum span:last-child {
+    text-align: right;
+    font-size: .85rem;
+  }
+  .sx-duo,.sx-branches,.sx-trio {
+    grid-template-columns: 1fr;
+  }
+  .sx-split {
+    display: none;
+  }
+}
