@@ -34,7 +34,7 @@ Random variables, expectation and the rules of probability are coming here too.
 ## How the distributions connect
 
 ```{mermaid}
-flowchart LR
+flowchart TB
   B[Bernoulli<br/>one yes/no] -->|sum of n| Bin[Binomial<br/>k out of n]
   Bin -->|n large, p small| P[Poisson<br/>events in a window]
   Bin -->|n large| N[Normal]
