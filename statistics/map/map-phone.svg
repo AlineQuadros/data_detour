@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 1276" role="img" aria-labelledby="mapp-d"><title id="mapp-d">Flowchart. Take each value minus a reference, square it, add up, and divide by n. If the reference is the mean you get the variance; its square root is the standard deviation. The standard deviation divided by the mean is the coefficient of variation, and divided by the square root of n it is the standard error of the mean. 1.96 standard errors is the margin of error, and the mean plus or minus the margin is the 95% confidence interval. If the reference is a prediction you get the mean squared error, and its square root is the root mean squared error. If you always predict the mean, the two branches are equal.</title><defs><marker id="mapp-tip" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#161310"/></marker><marker id="mapp-tail" viewBox="0 0 10 10" refX="1" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#161310"/></marker></defs><rect x="2" y="930" width="356" height="344" rx="22" fill="#fffaf2" opacity=".75" stroke="#161310" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"/>
+<path d="M180,92 V139" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="132.0" y="99" width="96" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="180" y="120" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">square it</text>
+<path d="M180,208 V255" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="118.0" y="215" width="124" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="180" y="236" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">add them up</text>
+<rect x="60.0" y="9.0" width="250" height="88" rx="14" fill="#161310"/>
+<rect x="55.0" y="4.0" width="250" height="88" rx="14" fill="#161310" stroke="#161310" stroke-width="3"/>
+<text x="180" y="39.0" font-family="Anton, Impact, sans-serif" font-size="23" font-weight="400" fill="#f4e9d8" text-anchor="middle">DEVIATION</text>
+<text x="180" y="59.4" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f4e9d8" text-anchor="middle">each value − a reference</text>
+<text x="180" y="77.3" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f4e9d8" text-anchor="middle">(an error, or a residual)</text>
+<rect x="75.0" y="147.0" width="220" height="66" rx="14" fill="#161310"/>
+<rect x="70.0" y="142.0" width="220" height="66" rx="14" fill="#fffaf2" stroke="#161310" stroke-width="3"/>
+<text x="180" y="174.2" font-family="Anton, Impact, sans-serif" font-size="21" font-weight="400" fill="#161310" text-anchor="middle">SQUARED ERRORS</text>
+<text x="180" y="194.2" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">no more minus signs</text>
+<rect x="75.0" y="263.0" width="220" height="66" rx="14" fill="#161310"/>
+<rect x="70.0" y="258.0" width="220" height="66" rx="14" fill="#fffaf2" stroke="#161310" stroke-width="3"/>
+<text x="180" y="290.2" font-family="Anton, Impact, sans-serif" font-size="21" font-weight="400" fill="#161310" text-anchor="middle">SUM OF SQUARES</text>
+<text x="180" y="310.1" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">one total</text>
+<path d="M180,324 V366 H89 V435" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<path d="M180,366 H271 V435" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="150.0" y="337" width="60" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="180" y="358" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">÷ n</text>
+<rect x="16.0" y="384" width="146" height="32" rx="6" fill="#ff6b1a" stroke="#161310" stroke-width="2"/>
+<text x="89" y="405.5" font-family="Nunito, system-ui, sans-serif" font-size="15.5" font-weight="800" fill="#161310" text-anchor="middle">from the mean ȳ</text>
+<rect x="189.0" y="384" width="164" height="32" rx="6" fill="#1f4fd8" stroke="#161310" stroke-width="2"/>
+<text x="271" y="405.5" font-family="Nunito, system-ui, sans-serif" font-size="15.5" font-weight="800" fill="#fff" text-anchor="middle">from a prediction ŷ</text>
+<path d="M89,546 V667" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="68.0" y="623" width="42" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="89" y="644" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">√</text>
+<path d="M271,546 V667" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="250.0" y="623" width="42" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="271" y="644" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">√</text>
+<rect x="12.0" y="443.0" width="164" height="112" rx="14" fill="#161310"/>
+<rect x="7.0" y="438.0" width="164" height="112" rx="14" fill="#ff6b1a" stroke="#161310" stroke-width="3"/>
+<text x="89" y="476.1" font-family="Anton, Impact, sans-serif" font-size="23" font-weight="400" fill="#161310" text-anchor="middle">VARIANCE</text>
+<text x="89" y="496.4" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">average squared</text>
+<text x="89" y="514.3" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">deviation</text>
+<text x="89" y="532.2" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">sample: ÷ (n − 1)</text>
+<rect x="194.0" y="443.0" width="164" height="112" rx="14" fill="#161310"/>
+<rect x="189.0" y="438.0" width="164" height="112" rx="14" fill="#1f4fd8" stroke="#161310" stroke-width="3"/>
+<text x="271" y="481.0" font-family="Anton, Impact, sans-serif" font-size="20" font-weight="400" fill="#fff" text-anchor="middle">MEAN SQUARED</text>
+<text x="271" y="504.6" font-family="Anton, Impact, sans-serif" font-size="20" font-weight="400" fill="#fff" text-anchor="middle">ERROR (MSE)</text>
+<text x="271" y="524.4" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">average squared miss</text>
+<rect x="12" y="564" width="336" height="52" rx="12" fill="#f4e9d8" stroke="#161310" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="180" y="585" font-family="Nunito, system-ui, sans-serif" font-size="15" font-weight="800" fill="#161310" text-anchor="middle">Same recipe, different reference.</text>
+<text x="180" y="605" font-family="Nunito, system-ui, sans-serif" font-size="14.5" font-weight="700" fill="#161310" text-anchor="middle">Always predict the mean: MSE = variance.</text>
+<rect x="12.0" y="675.0" width="164" height="92" rx="14" fill="#161310"/>
+<rect x="7.0" y="670.0" width="164" height="92" rx="14" fill="#ff6b1a" stroke="#161310" stroke-width="3"/>
+<text x="89" y="702.8" font-family="Anton, Impact, sans-serif" font-size="21" font-weight="400" fill="#161310" text-anchor="middle">STANDARD</text>
+<text x="89" y="727.6" font-family="Anton, Impact, sans-serif" font-size="21" font-weight="400" fill="#161310" text-anchor="middle">DEVIATION</text>
+<text x="89" y="747.5" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">in the original units</text>
+<rect x="194.0" y="675.0" width="164" height="92" rx="14" fill="#161310"/>
+<rect x="189.0" y="670.0" width="164" height="92" rx="14" fill="#1f4fd8" stroke="#161310" stroke-width="3"/>
+<text x="271" y="703.4" font-family="Anton, Impact, sans-serif" font-size="18" font-weight="400" fill="#fff" text-anchor="middle">ROOT MEAN SQUARED</text>
+<text x="271" y="724.7" font-family="Anton, Impact, sans-serif" font-size="18" font-weight="400" fill="#fff" text-anchor="middle">ERROR (RMSE)</text>
+<text x="271" y="744.0" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">in the original units</text>
+<path d="M134,764 V786 H271 V823" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="228.0" y="781" width="86" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="271" y="802" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">÷ mean</text>
+<rect x="194.0" y="831.0" width="164" height="92" rx="14" fill="#161310"/>
+<rect x="189.0" y="826.0" width="164" height="92" rx="14" fill="#fffaf2" stroke="#161310" stroke-width="3"/>
+<text x="271" y="859.2" font-family="Anton, Impact, sans-serif" font-size="19" font-weight="400" fill="#161310" text-anchor="middle">COEFFICIENT</text>
+<text x="271" y="881.7" font-family="Anton, Impact, sans-serif" font-size="19" font-weight="400" fill="#161310" text-anchor="middle">OF VARIATION</text>
+<text x="271" y="901.2" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">positive amounts only</text>
+<path d="M89,764 V963" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="57.0" y="857" width="64" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="89" y="878" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">÷ √n</text>
+<rect x="25.0" y="971.0" width="320" height="68" rx="14" fill="#161310"/>
+<rect x="20.0" y="966.0" width="320" height="68" rx="14" fill="#fffaf2" stroke="#161310" stroke-width="3"/>
+<text x="180" y="999.2" font-family="Anton, Impact, sans-serif" font-size="21" font-weight="400" fill="#161310" text-anchor="middle">STANDARD ERROR OF THE MEAN</text>
+<text x="180" y="1019.1" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">how much averages wobble</text>
+<path d="M180,1036 V1083" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="140.0" y="1043" width="80" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="180" y="1064" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">× 1.96</text>
+<rect x="25.0" y="1091.0" width="320" height="66" rx="14" fill="#161310"/>
+<rect x="20.0" y="1086.0" width="320" height="66" rx="14" fill="#fffaf2" stroke="#161310" stroke-width="3"/>
+<text x="180" y="1118.2" font-family="Anton, Impact, sans-serif" font-size="21" font-weight="400" fill="#161310" text-anchor="middle">MARGIN OF ERROR</text>
+<text x="180" y="1138.2" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">for large samples; small ones need t</text>
+<path d="M180,1154 V1203" fill="none" stroke="#161310" stroke-width="3" marker-end="url(#mapp-tip)"/>
+<rect x="139.0" y="1160" width="82" height="30" rx="15" fill="#f4e9d8" stroke="#161310" stroke-width="2"/>
+<text x="180" y="1181" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#b23510" text-anchor="middle" font-style="italic">mean ±</text>
+<rect x="25.0" y="1210.0" width="320" height="62" rx="14" fill="#161310"/>
+<rect x="20.0" y="1205.0" width="320" height="62" rx="14" fill="#fffaf2" stroke="#161310" stroke-width="3"/>
+<text x="180" y="1235.2" font-family="Anton, Impact, sans-serif" font-size="21" font-weight="400" fill="#161310" text-anchor="middle">95% CONFIDENCE INTERVAL</text>
+<text x="180" y="1255.2" font-family="Nunito, system-ui, sans-serif" font-size="14" font-weight="700" fill="#161310" text-anchor="middle">(approximate)</text></svg>

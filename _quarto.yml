@@ -50,6 +50,14 @@ website:
               href: distributions/normal.qmd
             - text: "No. 5 · Log-normal"
               href: distributions/lognormal.qmd
+    - title: "Statistics Detours"
+      contents:
+        - text: "All statistics detours"
+          href: statistics/index.qmd
+        - section: "Foundations"
+          contents:
+            - text: "No. 9 · Expectation and variance"
+              href: statistics/expectation-variance.qmd
     - title: "Model Detours"
       contents:
         - text: "All model detours"

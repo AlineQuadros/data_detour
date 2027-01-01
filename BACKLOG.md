@@ -11,7 +11,7 @@
 - [ ] **"Test yourself" questions** now live on one page (tests.qmd), grouped by detour. The "Who made this data?" game (who-made-this-data.qmd) is the first interactive one. Next for it: cases where the penguin, owl and peacock are guilty.
 - [ ] **Remaining distribution pages:** Bernoulli, Binomial, Normal, Log-normal and Negative Binomial are done. Still to do: Exponential, Gamma.
 - [x] **Log-normal mascot sticker.** Peacock (stickers-library/peacock-lognormal.png) on the Detour No. 5 hero and social card.
-- [ ] **Map bubbles for Log-normal and Negative Binomial.** The illustrated map has no spot for them yet, so Detours No. 5 and 7 are only in the trail list. Add them if the map is redrawn.
+- [ ] **Map bubbles for Log-normal, Negative Binomial, and Expectation and variance.** The illustrated map has no spot for them yet, so Detours No. 5, 7 and 9 are only in the trail list. Add them if the map is redrawn.
 - [x] **Mascot stickers** cut for Normal, Binomial, Uniform, Exponential, Geometric, Chi-squared, t and Bernoulli (see stickers-library/README.md).
 - [ ] **Dark mode** for the Playful theme.
 - [ ] **Publish to GitHub Pages:** repo, a GitHub Action that renders Quarto, and a custom domain if wanted.

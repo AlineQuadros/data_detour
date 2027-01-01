@@ -14,6 +14,16 @@ That question matters even more with AI. A new model looks two points better on 
 These detours are my way back to the tools that answer that: what a p-value actually says, why peeking breaks a test, what a confidence interval promises, and how an estimator can be confidently wrong.
 :::
 
+## Start here
+
+**[No. 9: Expectation and Variance](expectation-variance.qmd)** is the first stop. It puts the mean, the variance, the standard deviation, the standard error and even a model's error on one map, and answers the question behind every test and interval: how much can you trust an average?
+
+## Pick your detour
+
+| Your question | Detour |
+|---|---|
+| How much can I trust this average? Do I need the standard deviation or the standard error? | [No. 9: Expectation and Variance](expectation-variance.qmd) |
+
 ## Coming up
 
 The Central Limit Theorem, what a p-value actually means, A/B testing and peeking, statistical power, confidence intervals, and what makes an estimator biased.
