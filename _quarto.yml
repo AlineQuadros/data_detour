@@ -58,6 +58,10 @@ website:
           contents:
             - text: "No. 9 · Expectation and variance"
               href: statistics/expectation-variance.qmd
+        - section: "Testing and experiments"
+          contents:
+            - text: "No. 14 · A/B, A/A and A/B/C tests"
+              href: statistics/ab-testing.qmd
     - title: "Model Detours"
       contents:
         - text: "All model detours"

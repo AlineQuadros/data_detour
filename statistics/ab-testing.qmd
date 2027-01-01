@@ -1,0 +1,573 @@
+---
+title: "Detour No. 14: A/B, A/A and A/B/C Tests"
+subtitle: "Is the new version better, or did you just look too often?"
+description: "A/B, A/A and A/B/C tests explained: what each one is for, why peeking breaks a test, how several variants create false winners, sample ratio mismatch, and the math."
+image: stickers/signpost-abtest.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+from scipy import stats, optimize
+import matplotlib.pyplot as plt
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+Z = stats.norm.ppf(0.975)
+
+# Peeking: z-scores of A/A tests, looked at once a day, equal traffic every day
+rng = np.random.default_rng(14)
+def peek(days, n=100_000):
+    z = rng.normal(size=(n, days)).cumsum(1) / np.sqrt(np.arange(1, days + 1))
+    return np.abs(z).max(1)
+m7, m14, m28 = peek(7), peek(14), peek(28)
+peek7, peek14, peek28 = [(m > Z).mean() for m in (m7, m14, m28)]
+line14 = np.quantile(m14, 0.95)          # the constant line that keeps 14 looks at 5%
+
+# Several versions, all identical, each compared with the same A (equal groups)
+def fwer(k, crit=Z):
+    """P(at least one |z| > crit) for k versions sharing one control: integrate over the control."""
+    x = np.linspace(-8, 8, 4001)
+    inside = stats.norm.cdf(x + crit * np.sqrt(2)) - stats.norm.cdf(x - crit * np.sqrt(2))
+    return 1 - np.trapezoid(stats.norm.pdf(x) * inside ** k, x)
+assert abs(fwer(1) - 0.05) < 1e-4
+dunnett2 = optimize.brentq(lambda c: fwer(2, c) - 0.05, 1.9, 3)
+f2, f5, f40 = fwer(2), fwer(5), fwer(40)
+
+# Worked example: checkout conversion
+n = 15_000
+xA, xB, xC = 1500, 1650, 1610
+pA, pB, pC = xA / n, xB / n, xC / n
+def test(x1, x0):
+    a, b = x1 / n, x0 / n; d = a - b
+    pool = (x1 + x0) / (2 * n)
+    z = d / np.sqrt(2 * pool * (1 - pool) / n)
+    se = np.sqrt(a * (1 - a) / n + b * (1 - b) / n)
+    return d, z, 2 * stats.norm.sf(abs(z)), se, d - Z * se, d + Z * se
+AB, AC, BC = test(xB, xA), test(xC, xA), test(xB, xC)
+assert AB[2] < 0.025 < AC[2] < 0.05 and AC[1] < dunnett2
+
+# Users per group for 10% -> 11%, 80% power, two-sided, splitting alpha over k comparisons
+def per_group(k, p0=0.10, p1=0.11):
+    za, zb = stats.norm.ppf(1 - 0.05 / k / 2), stats.norm.ppf(0.80)
+    return int(np.ceil((za + zb) ** 2 * (p0 * (1 - p0) + p1 * (1 - p1)) / (p1 - p0) ** 2))
+
+# Winner's curse: three versions identical to A, pick the best-looking one
+g = rng.normal(0, np.sqrt(pA * (1 - pA) / n), (200_000, 4))
+curse = (g[:, 1:].max(1) - g[:, 0]).mean()
+
+# Sample ratio mismatch
+srm = (50_600, 49_400)
+srm_p = stats.chisquare(srm).pvalue
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+_k = round(100 * peek14)
+# spread the false winners through the 100 dots in a fixed random order
+_on = set(np.random.default_rng(3).permutation(100)[:_k].tolist())
+_dots = "".join(f'<i class="{"cp-hit" if i in _on else "cp-ok"}"></i>' for i in range(100))
+def tiles(*t): return '<div class="ab-tiles">' + "".join(f'<span class="ab-t ab-{c}">{l}</span>' for l, c in t) + '</div>'
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Statistics Detours · Detour No. 14</div>
+      <div class="ig-name ig-name-long">A/B, A/A, A/B/C</div>
+      <div class="ig-sub">tests</div>
+      <div class="ig-tag">Flip a coin for every user</div>
+      <p class="ig-q">Would this have happened anyway?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/signpost-abtest.png" alt="Cartoon signpost with a friendly face, shrugging, with one arrow marked A pointing left and one marked B pointing right">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">A/A test</div>
+      {tiles(("A","a"),("A","a"))}
+      <p>Two groups, <b>same version</b>. Any "winner" is a false alarm. It tests <b>your test</b>.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">A/B test</div>
+      {tiles(("A","a"),("B","b"))}
+      <p>Two groups, <b>one change</b>. It tests <b>your idea</b>.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">A/B/C test</div>
+      {tiles(("A","a"),("B","b"),("C","c"))}
+      <p>Several versions against the same A. It tests <b>several ideas</b>, and gives luck several chances.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">100 A/A tests, checked every day for two weeks</div>
+      <div class="cp-dots">{_dots}</div>
+      <p><span class="cp-key cp-hit"></span><b>About {_k} find a "winner"</b> on at least one day, and there is nothing to find. Checked once, at the end, it would be about 5.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The rule</div>
+      <p>Decide <b>before</b> you start: the metric, the number of users, and how often you'll look. Then stick to it.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+You test a checkout button against **an exact copy of itself**. You check the results every morning for two weeks and stop as soon as p < 0.05.
+How often does the copy "win" or "lose"? The tempting answer is 5% of the time.
+The real answer is **`{python} pct(peek14)`**. More than one test in five finds a difference that can't exist.
+:::
+
+## The intuition
+
+> **An A/B test splits people at random, so the only systematic difference between the groups is the thing you changed. What's left is luck, and the statistics are there to tell you how much luck to expect.**
+
+Say you launch a new checkout on Monday and sales go up. Was it the checkout? Or payday, the weather, or a competitor's website going down? You can't know, because you never see the week that would have happened without the launch.
+
+Random assignment gives you that missing week. Payday hits both groups. So does the weather. The eager customers, the bots and the people who were going to buy anyway end up on both sides in roughly equal shares. So does everything you never thought of.
+
+The three tests use the same machinery to ask different questions:
+
+::: {style="overflow-x: auto;"}
+
+| | Who gets what | The question | A good result looks like |
+|---|---|---|---|
+| **A/A** | Everyone gets the current version, in two groups | Can I trust my setup? | No difference, in about 95 of 100 tests |
+| **A/B** | One group gets the change | Is the change better than what we have? | An effect you can tell apart from luck, and that is big enough to matter |
+| **A/B/C** (or A/B/n) | Each group gets a different version | Which of these, if any, beats what we have? | The same, with a stricter bar for calling a winner |
+
+:::
+
+Which one do you need?
+
+```{mermaid}
+flowchart TB
+  R([Can you assign<br/>people at random?]) -->|no| O["Not an A/B test.<br/>Look into<br/>causal inference"]
+  R -->|yes| T([Do you trust<br/>your test setup?])
+  T -->|no, or<br/>it's new| AA["A/A tests. Fix the<br/>setup until false<br/>alarms are near 5%"]
+  AA --> H
+  T -->|yes| H([How many<br/>new versions?])
+  H -->|one| AB[A/B test]
+  H -->|several| N([Enough users<br/>for every group?])
+  N -->|yes| ABC["A/B/C test, with<br/>a stricter bar"]
+  N -->|no| P[Pick your best idea]
+  P --> AB
+```
+
+## On the job
+
+- **Product changes.** The classic: a new checkout, a new onboarding flow, a different price page. The metric is often a conversion rate, which is an average of [0s and 1s](../distributions/bernoulli.qmd).
+- **Machine learning models.** A better score on old data doesn't guarantee a better product. The final exam for a new ranking, fraud or recommendation model is an A/B test: the current model is A, the new one is B.
+- **LLM features.** Two prompts or two models, real users, one outcome you care about. An A/B/C test is tempting here because new variants are so cheap to write. The users needed to test them are not.
+- **Rollouts.** Releasing to 5% of users first is an A/B test too, with a different question: did we break something?
+- **The testing platform itself.** Before anyone trusts its results, it should pass A/A tests.
+
+Expect most ideas to fail. Ronny Kohavi and Stefan Thomke [report](https://exp-platform.com/hbr-the) that at Google and Bing, only about 10% to 20% of experiments give positive results. That's a good reason to test, and a good reason to be suspicious of a team that always wins.
+
+{{< include _in-the-wild/ab-testing.md >}}
+
+::: {.callout-warning}
+## What happens if you pick the wrong test?
+
+::: {style="overflow-x: auto;"}
+
+| Mistake | What goes wrong |
+|---|---|
+| **Before vs after instead of A/B** | Everything else that changed that week is credited to your launch. |
+| **Skipping the A/A test on a new setup** | If the platform is broken, every result it gives is suspect, and nothing in the A/B result will tell you. |
+| **An A/B/C test without enough users** | The same traffic is cut into thinner slices. Real improvements get missed, and the ones that do reach significance are exaggerated. |
+| **An A/B/C/D/E/F test read like an A/B test** | Five versions identical to A, each compared with it at 5%: `{python} pct(f5)` of the time at least one looks different. |
+| **Splitting by user when users affect each other** | In a marketplace, B's customers can take drivers or stock away from A's. B looks better partly because it made A worse. Randomize whole cities or time slots instead. |
+
+:::
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"It's significant today, so we can stop."** The difference between A and B wanders, and with enough looks it will cross the line at some point. Checking is fine. *Stopping because of what you saw* is the problem, unless your test was designed for it. [See it happen](#play-with-it).
+- **"A good A/A test shows no significant difference."** One A/A test will fail 5% of the time even if everything is perfect. And passing once proves little. You need many of them, which is why companies simulate them.
+- **"Not significant means no effect."** It means you couldn't tell it apart from luck. Look at the confidence interval. If it runs from −0.1 to +2 points, you've learned very little. If it runs from −0.1 to +0.1, you've learned a lot.
+- **"B beat A, C didn't, so B is better than C."** You compared each one with A. You didn't compare them with each other. [The worked example](#the-math) shows how this goes wrong.
+- **"The uplift we measured is the uplift we'll get."** Winners are picked partly because they were lucky. Take three versions that are all identical to A, with `{python} f"{n:,}"` users each and a `{python} pct(pA)` conversion rate. The best-looking one shows an average "gain" of `{python} f"{100*curse:.1f}"` points.
+- **"The effect was big in the first days and then faded, so it was the novelty."** Sometimes. But early results come from few users, so they swing the most. The Microsoft paper in [the story](#the-story-behind-it) found that most suspected novelty effects were just noise.
+
+**Beginner mistakes**
+
+- **Choosing the metric after seeing the results.** With 20 unrelated metrics and no effect at all, there's a `{python} pct(1 - 0.95**20)` chance that at least one is significant. Name the one that decides, in advance. The others are there to warn you or to give you ideas.
+- **Randomizing users but counting clicks or sessions.** Ten sessions from one person aren't ten independent observations. The standard error comes out too small and false winners pile up. [The checklist](#how-to-check-if-you-can-trust-your-test) shows how an A/A test catches this.
+- **Changing the split halfway.** Starting at 90/10 and moving to 50/50 mixes weekday and weekend users differently in the two groups, and the comparison is no longer fair. It can even flip the result, as in [Simpson's paradox](../distributions/conditional-probability.qmd).
+- **Running for three days.** Tuesday's customers aren't Sunday's. Use full weeks.
+- **Removing people after the split.** "Let's only look at users who clicked the banner." If B changed who clicks, the two groups are no longer comparable.
+- **Changing three things at once in B.** You'll learn whether the package works, not which part did it. That's fine if you only need the first answer.
+
+## The story behind it
+
+### The bug that made Bing's numbers go up
+
+Microsoft's search engine Bing once ran an experiment with a bug in it, and one group of users got very poor search results. You'd expect the numbers to collapse. Instead, searches per user went up by more than **10%**, and revenue per user by more than **30%**.
+
+There was nothing wrong with the statistics. When the results are bad, people have to search again, and the ads start to look useful next to them. Read literally, those two numbers say that Bing should make its search worse.
+
+The team tells this story in a [2012 paper about five puzzling experiments](https://exp-platform.com/Documents/puzzlingOutcomesInControlledExperiments.pdf) by Ronny Kohavi and colleagues. Their way out was to ask what a happy user does. A happy user finds the answer with *fewer* searches, and comes back *more often*. So the number to push up is **sessions per user**, not searches or revenue alone.
+
+**A test can only tell you whether a metric moved. Choosing a metric that deserves to move is your job.**
+
+The same paper has a second lesson. Some of their user groups had been through an earlier experiment with a bug, and were still behaving differently **three months later**. The next test on the same groups would have started with one side already ahead. What does the paper call its most useful tool for finding problems like this? The A/A test.
+
+### The first A/B/C/D/E/F test?
+
+On 20 May 1747, aboard HMS *Salisbury*, the ship's surgeon James Lind took twelve sailors with scurvy, "as similar as I could have them", and gave them all the same food and the same place to sleep. Then he split them into six pairs. One pair got cider. The others got vinegar, sea water, drops of sulphuric acid, a spicy paste, or two oranges and a lemon a day.
+
+After six days, one of the two men on citrus was fit for duty. The other recovered well enough to nurse the rest.
+
+By today's standards it's a terrible experiment: two people per group, six groups, and no mention of random assignment. It worked because the effect was enormous. The lesson most of us need is the opposite one. A button color doesn't cure scurvy, and small effects need far more than two people per group.
+
+Being right didn't help much either. The Royal Navy made citrus part of the rations in **1795**, 48 years later and one year after Lind died. ([A modern account](https://pmc.ncbi.nlm.nih.gov/articles/PMC539665) · [Lind's own page](https://www.mv.helsinki.fi/home/hemila/history/Lind_p144.pdf))
+
+## The math
+
+Our running example is a checkout that converts `{python} pct(pA)` of visitors. Each version gets `{python} f"{n:,}"` users.
+
+::: {style="overflow-x: auto;"}
+
+| Version | Users | Purchases | Conversion |
+|---|---|---|---|
+| **A** (current) | `{python} f"{n:,}"` | `{python} f"{xA:,}"` | `{python} pct(pA, 1)` |
+| **B** | `{python} f"{n:,}"` | `{python} f"{xB:,}"` | `{python} pct(pB, 1)` |
+| **C** | `{python} f"{n:,}"` | `{python} f"{xC:,}"` | `{python} pct(pC, 1)` |
+
+:::
+
+### A/B: how big is the difference compared with luck?
+
+$$
+\operatorname{SE} = \sqrt{\frac{p_A(1-p_A)}{n_A} + \frac{p_B(1-p_B)}{n_B}}
+$$
+
+::: {.eq-say}
+The standard error of the difference: take the variance of each group's average, add them, and take the square root. They add because the two groups are independent.
+:::
+
+$$
+(p_B - p_A) \pm 1.96 \times \operatorname{SE}
+$$
+
+::: {.eq-say}
+The 95% confidence interval: the difference you saw, plus or minus about two standard errors.
+:::
+
+For B, the difference is `{python} f"{100*AB[0]:.1f}"` point and the standard error is `{python} f"{100*AB[3]:.2f}"` points. The interval runs from **`{python} f"{100*AB[4]:.1f}"` to `{python} f"{100*AB[5]:.1f}"` points**, and the p-value is `{python} f"{AB[2]:.3f}"`. Zero is not in there, so B is probably a real improvement. How much better? Anywhere from barely to a lot.
+
+The same formula explains the sample size. To have an 80% chance of detecting a move from 10% to 11%, you need about **`{python} f"{per_group(1):,}"`** users in each group.
+
+### A/A: what should you see when nothing is going on?
+
+If the setup is healthy, the p-values of many A/A tests are spread **evenly** between 0 and 1. So
+
+$$
+P(p \le 0.05 \mid \text{no difference}) = 0.05
+$$
+
+::: {.eq-say}
+When there is no difference, the chance of a p-value of 0.05 or less is 5%. It also means 10% of them are below 0.10, 50% below 0.50, and so on.
+:::
+
+If 12% of your A/A tests are significant, your "5%" is really 12%, and so are the false alarms in your A/B tests.
+
+### Peeking: one test, many chances
+
+Checking once gives luck one chance. Here's what happens to an A/A test if you check every day and stop at the first p < 0.05:
+
+::: {style="overflow-x: auto;"}
+
+| You check | Chance of a false "winner" |
+|---|---|
+| Once, at the end | 5% |
+| Daily for 1 week | `{python} pct(peek7)` |
+| Daily for 2 weeks | `{python} pct(peek14)` |
+| Daily for 4 weeks | `{python} pct(peek28)` |
+
+:::
+
+::: {.callout-note collapse="true"}
+## Why isn't it 14 × 5%?
+Because the looks overlap. Day 9 contains all the users of day 8, plus a few new ones, so the two results are usually close. If the traffic is the same every day, the correlation between the z-score on day s and the one on a later day t is
+
+$$
+\operatorname{Corr}(Z_s, Z_t) = \sqrt{s/t}
+$$
+
+Between days 8 and 9 that's `{python} f"{np.sqrt(8/9):.2f}"`. Between days 1 and 14 it's only `{python} f"{np.sqrt(1/14):.2f}"`, so late looks still give luck new chances. There is no neat formula for the total, so the numbers in the table come from 100,000 simulated tests.
+
+If you kept checking forever, you'd cross the line with certainty. A test with no end date and no correction will always find something.
+:::
+
+There are honest ways to look early:
+
+- **Group sequential tests.** Plan the looks in advance and use a stricter line. For 14 daily looks with a constant line, you'd need a z-score beyond about ±`{python} f"{line14:.1f}"` instead of ±1.96.
+- **Always-valid tests.** These let you look whenever you like, and stop whenever you like. This is the family Netflix uses.
+
+Both cost something: if you do run to the end, you need more users to detect the same effect. In return, you can stop early when the effect is large.
+
+### A/B/C: several versions, several chances
+
+With k versions that are all identical to A, each compared with A at level α, the chance of at least one false winner is *at most*
+
+$$
+k \times \alpha
+$$
+
+::: {.eq-say}
+The number of comparisons times the level you use for each one.
+:::
+
+The simplest fix is **Bonferroni**: test each comparison at α / k, and the total can't exceed α. With two versions, each needs p < 0.025.
+
+Look at C again. Against A its p-value is **`{python} f"{AC[2]:.3f}"`**. In a plain A/B test, that would be a winner. With Bonferroni it isn't, while B, at `{python} f"{AB[2]:.3f}"`, still is.
+
+So is B better than C? The difference is `{python} f"{100*BC[0]:.1f}"` points, and its p-value is `{python} f"{BC[2]:.2f}"`. **You can't tell.** One is "significant" and the other isn't, and yet there's no clear evidence that they differ.
+
+What does it cost to test more versions?
+
+```{python}
+#| label: kcost
+#| output: asis
+rows = ["| New versions | False winner, no correction | Users per group | Users in total |", "|---|---|---|---|"]
+for k, name in [(1, "1 (A/B)"), (2, "2 (A/B/C)"), (3, "3"), (5, "5"), (10, "10")]:
+    rows.append(f"| {name} | {pct(fwer(k))} | {per_group(k):,} | {(k+1)*per_group(k):,} |")
+print('::: {style="overflow-x: auto;"}\n\n' + "\n".join(rows) + "\n\n:::")
+```
+
+The last two columns are for detecting 10% → 11% with an 80% chance per version, with the Bonferroni correction.
+
+Google famously [tested 41 shades of blue](https://www.manchesterdigital.com/post/manchester-digital/why-google-has-200m-reasons-to-put-engineers-over-designers) for its links. If all 41 worked equally well, and you compared 40 of them with the current one at 5% each, you'd find at least one false difference `{python} pct(f40)` of the time.
+
+::: {.callout-note collapse="true"}
+## Better than Bonferroni
+Bonferroni is safe but a little too strict.
+
+- **Holm** is always at least as good, and just as easy. Sort the p-values. Compare the smallest with α/k, the next one with α/(k−1), and so on, and stop at the first one that fails. In our example B passes at 0.025. C is then compared with 0.05 and passes too, with `{python} f"{AC[2]:.3f}"`. So with Holm, C counts as a winner after all. Both methods keep the false-winner rate at 5% or less. Pick one *before* you see the data.
+- **Dunnett's test** is made for "several versions against one control" and uses the fact that they all share the same A. For two versions it needs a z-score beyond ±`{python} f"{dunnett2:.2f}"`. Bonferroni needs ±`{python} f"{stats.norm.ppf(1-0.0125):.2f}"`. C has `{python} f"{AC[1]:.2f}"`, so it misses both.
+- **Give A more users.** Every comparison uses A, so noise in A hurts all of them. The usual rule is to make A about √k times as large as each other group. For four versions, A gets twice as many users as each one.
+- With dozens of comparisons, people often control the **false discovery rate** instead: the expected share of false ones among the winners you announce.
+:::
+
+## Play with it
+
+Every line is an A/A test. **Nothing here is different from anything else.** A line turns orange if it crosses the limit on any day you look, because that's when someone would have stopped and announced a winner.
+
+```{=html}
+<div class="cp-play">
+  <div class="cp-controls">
+    <label>You check the results <output id="ab-lo"></output><input type="range" id="ab-l" min="0" max="5" step="1" value="5"></label>
+    <label>Versions compared with A <output id="ab-vo"></output><input type="range" id="ab-v" min="1" max="5" step="1" value="1"></label>
+  </div>
+  <label class="ab-check"><input type="checkbox" id="ab-s"> Use a stricter limit, made for this number of looks and versions</label>
+  <button type="button" class="ev-go" id="ab-go">Run new tests</button>
+  <canvas id="ab-c" role="img"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-hit"></i>called a "winner" or "loser"</span>
+    <span><i class="cp-key cp-false"></i>correctly found nothing</span>
+  </div>
+  <p class="cp-read" id="ab-t" aria-live="polite"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("ab-" + id);
+  const DAYS = 28, ARMS = 6, SHOWN = 60, N = 3000;
+  const looks = [1, 2, 4, 7, 14, 28], words = ["once, at the end", "every 2 weeks", "every week", "every 4 days", "every 2 days", "every day"];
+  // z[test][day][version]: running z-score of each version against the shared A
+  function simulate(seed) {
+    let a = seed * 2654435761 >>> 0, spare = null;
+    const u = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const normal = () => { if (spare !== null) { const s = spare; spare = null; return s; } const q = Math.sqrt(-2 * Math.log(1 - u())), w = 2 * Math.PI * u(); spare = q * Math.sin(w); return q * Math.cos(w); };
+    const z = new Float32Array(N * DAYS * (ARMS - 1)); let i = 0;
+    for (let t = 0; t < N; t++) { const sum = new Float64Array(ARMS);
+      for (let d = 1; d <= DAYS; d++) { for (let j = 0; j < ARMS; j++) sum[j] += normal(); for (let j = 1; j < ARMS; j++) z[i++] = (sum[j] - sum[0]) / Math.sqrt(2 * d); } }
+    return z;
+  }
+  // at each look keep the version furthest from A
+  function paths(z, k, v) {
+    const step = DAYS / k, out = [];
+    for (let t = 0; t < N; t++) { const p = [];
+      for (let d = step; d <= DAYS; d += step) { let best = 0; for (let j = 0; j < v; j++) { const x = z[(t * DAYS + d - 1) * (ARMS - 1) + j]; if (Math.abs(x) > Math.abs(best)) best = x; } p.push(best); }
+      out.push(p); }
+    return out;
+  }
+  const extreme = p => Math.max(...p.map(Math.abs));
+  const calib = simulate(1); let seed = 14, z = simulate(seed);
+  function draw() {
+    const li = +$("l").value, k = looks[li], v = +$("v").value, strict = $("s").checked;
+    $("lo").textContent = words[li]; $("vo").textContent = v;
+    let lim = 1.96;
+    if (strict && k * v > 1) { const e = paths(calib, k, v).map(extreme).sort((a, b) => a - b); lim = e[Math.floor(.95 * N)]; }
+    const all = paths(z, k, v), rate = all.filter(p => extreme(p) > lim).length / N;
+    const c = $("c"), w = c.clientWidth, h = w < 520 ? 280 : 340, dpr = window.devicePixelRatio || 1;
+    c.style.height = h + "px"; c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const L = 34, R = 12, T = 12, B = 42, top = 4.5, X = d => L + d / DAYS * (w - L - R), Y = x => T + (1 - (x + top) / (2 * top)) * (h - T - B);
+    g.font = "700 13px Nunito, sans-serif"; g.textBaseline = "middle"; g.textAlign = "right";
+    for (const x of [-4, -2, 0, 2, 4]) { g.strokeStyle = "#e9dfcc"; g.beginPath(); g.moveTo(L, Y(x)); g.lineTo(w - R, Y(x)); g.stroke(); g.fillStyle = "#161310"; g.fillText(String(x).replace("-", "−"), L - 6, Y(x)); }
+    g.textBaseline = "top"; g.textAlign = "center";
+    for (const d of [7, 14, 21, 28]) g.fillText(d, X(d) - (d === 28 ? 6 : 0), h - B + 6);
+    g.fillText("day of the test", (L + w - R) / 2, h - 16);
+    const step = DAYS / k, show = all.slice(0, SHOWN).map(p => ({ p, hit: p.findIndex(x => Math.abs(x) > lim) })).sort((a, b) => (a.hit >= 0) - (b.hit >= 0));
+    for (const { p, hit } of show) {
+      const on = hit >= 0; g.strokeStyle = g.fillStyle = on ? "#ff6b1a" : "#1f4fd8"; g.globalAlpha = on ? .85 : .3; g.lineWidth = on ? 2 : 1.3; g.lineJoin = "round";
+      // a stopped test ends at the look where it crossed
+      const q = on ? p.slice(0, hit + 1) : p;
+      g.beginPath(); q.forEach((x, i) => g[i ? "lineTo" : "moveTo"](X((i + 1) * step), Y(x))); g.stroke();
+      if (on || k <= 4) q.forEach((x, i) => { if (on && i < q.length - 1 && k > 4) return; g.beginPath(); g.arc(X((i + 1) * step), Y(x), on && i === hit ? 5 : 3, 0, 7); g.fill(); });
+    }
+    g.globalAlpha = 1; g.strokeStyle = "#161310"; g.lineWidth = 2.5; g.setLineDash([7, 5]);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(L, Y(s * lim)); g.lineTo(w - R, Y(s * lim)); g.stroke(); }
+    g.setLineDash([]);
+    $("t").innerHTML = `Out of ${N.toLocaleString("en-GB")} tests where nothing is different, <b>${(100 * rate).toFixed(rate < .1 ? 1 : 0)}%</b> announce a difference. The limit is ±${lim.toFixed(2)} standard errors. The chart shows ${SHOWN} of the tests.`;
+    c.setAttribute("aria-label", "Simulated A/A tests drifting around zero, with limits above and below. " + $("t").textContent);
+  }
+  ["l", "v", "s"].forEach(i => $(i).addEventListener("input", draw));
+  $("go").addEventListener("click", () => { z = simulate(++seed); draw(); });
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+The vertical axis is the difference from A, in standard errors. With several versions, each line follows whichever version looks most different from A at that moment.
+
+**Things to try**
+
+- Slide the checks down to "once, at the end". The false alarms drop to about 5%.
+- Now keep one look, and go up to 5 versions. They climb again, for a different reason.
+- Do both: 5 versions, checked every day. About 7 in 10 tests find something in nothing.
+- Tick the stricter limit. You're back at about 5%, and the lines have moved outwards. Real effects now have to be larger, or need more users, to cross them.
+
+## How to check if you can trust your test
+
+::: {.callout-important icon="false"}
+## 🔍 The A/B test checklist
+
+**Before you start**
+
+**1. Write down one metric that decides.** Add two or three that must not get worse, such as complaints or loading time.
+
+**2. Write down when you'll stop.** A number of users per group, in full weeks. If you want to stop early, choose a sequential method now.
+
+**3. Run A/A tests on past data.** Split old users at random a few hundred times and compute the p-value of your metric each time. About 5% should fall below 0.05, and the histogram should be flat.
+
+**While it runs**
+
+**4. Check the split first.** You planned 50/50. Did you get it? A suspicious split is called a **sample ratio mismatch** (SRM). Microsoft found one in about [6% of its A/B tests](https://www.microsoft.com/en-us/research/?p=691623). If you have one, don't read the results. Find the cause.
+
+**5. Look for bugs, not for winners.** Stop a test that is clearly hurting people. Don't stop one because it's ahead.
+
+**When it ends**
+
+**6. Read the interval, not just the p-value.** Would you still launch if the truth were at the lower end?
+
+**7. Count your comparisons.** Versions × metrics × segments. Correct for the ones you use to decide, and treat the others as ideas for the next test.
+
+**8. Too good to be true? It usually is.** Look for a bug before you celebrate. If it survives, run it again.
+:::
+
+**Check 4 in code.** You planned a 50/50 split and got `{python} f"{srm[0]:,}"` and `{python} f"{srm[1]:,}"`. That's 50.6% to 49.4%. Looks harmless?
+
+```{python}
+#| echo: true
+#| code-fold: false
+from scipy.stats import chisquare
+
+split = [50_600, 49_400]
+print(f"p = {chisquare(split).pvalue:.5f}")
+```
+
+A fair split would be this uneven about once in `{python} f"{round(1/srm_p, -2):,.0f}"` tests. Something is removing users from one group, or adding them to the other, and those users are probably not typical.
+
+**Check 3 in pictures.** Here are 2,000 A/A tests on the same simulated shop, where some people visit often and some are much more likely to buy. Users were split at random. On the left, each *user* counts once. On the right, every *session* counts as if it came from a different person.
+
+```{python}
+#| label: aa-sim
+rng = np.random.default_rng(3)
+U, S = 4000, 2000
+sess = 1 + rng.negative_binomial(0.6, 0.6 / (0.6 + 4), U)      # sessions per user, a few heavy visitors
+buys = rng.binomial(sess, rng.beta(0.5, 4.5, U))                # purchases per user
+conv = (buys > 0).astype(float)                                 # did this user ever buy?
+half = np.argsort(rng.random((S, U)), axis=1)[:, :U // 2]       # one random half per A/A test
+def split(v): a = v[half].sum(1); return a, v.sum() - a
+def p_prop(x, m):
+    (a, b), (na, nb) = split(x), split(m)
+    pool = x.sum() / m.sum()
+    return 2 * stats.norm.sf(np.abs(a / na - b / nb) / np.sqrt(pool * (1 - pool) * (1 / na + 1 / nb)))
+p_user = p_prop(conv, np.ones(U)); p_sess = p_prop(buys, sess)
+bad_user, bad_sess = (p_user < 0.05).mean(), (p_sess < 0.05).mean()
+```
+
+```{python}
+#| label: fig-aa
+#| fig-cap: "P-values of 2,000 A/A tests. The dashed line is what a healthy setup should give. Orange: p < 0.05."
+#| fig-alt: "Two histograms of p-values. Counting users gives a flat histogram. Counting sessions gives a tall pile of small p-values on the left."
+fig, axes = plt.subplots(1, 2, figsize=(8, 3.8), sharey=True)
+fig.patch.set_facecolor("#fffdf8")
+for ax, p, t in [(axes[0], p_user, f"Counting users: {pct(bad_user)} false alarms"), (axes[1], p_sess, f"Counting sessions: {pct(bad_sess)} false alarms")]:
+    ax.set_facecolor("#fffdf8")
+    _, _, bars = ax.hist(p, bins=np.linspace(0, 1, 21), color="#1f4fd8", ec="#fffdf8")
+    bars[0].set_facecolor("#ff6b1a")
+    ax.axhline(S / 20, color="#161310", ls="--", lw=1.5)
+    ax.set_title(t, fontsize=12, fontweight="bold"); ax.set_xlabel("p-value")
+    ax.spines[["top", "right"]].set_visible(False)
+axes[0].set_ylabel("Number of A/A tests")
+plt.tight_layout(); plt.show()
+```
+
+The version on the right would announce a difference in **`{python} pct(bad_sess)`** of tests where nothing changed. You'd never see it in a single A/B test, because the result would look perfectly normal: a difference, a small p-value, a happy team. The A/A tests make it obvious.
+
+If your metric really is "per session", you can keep it. You need a standard error that knows sessions come in bundles, from the delta method or from a bootstrap that resamples whole users.
+
+## Where this leads
+
+```{mermaid}
+flowchart TB
+  EV["Expectation<br/>and variance"] -->|how noisy is<br/>an average?| T((A/B, A/A and<br/>A/B/C tests))
+  BE["Bernoulli<br/>and Binomial"] -->|conversion<br/>rates| T
+  T -->|what does<br/>p = 0.03 say?| PV[p-values]
+  T -->|how many users<br/>do I need?| MDE["Effect sizes<br/>and MDE"]
+  MDE -->|no formula for the<br/>noise in my metric?| BS[Bootstrapping]
+  click EV "expectation-variance.html"
+  click BE "../distributions/binomial.html"
+```
+
+The standard error at the center of all this comes from [Detour No. 9](expectation-variance.qmd). And if you wonder how many of your "significant" winners are real, that depends on how many good ideas you test in the first place, which is the base-rate trap from [Conditional Probability](../distributions/conditional-probability.qmd). Ron Berman and Christophe Van den Bulte looked at 2,766 experiments on a commercial testing platform and estimated that about **one in five** results that were significant at 5% had [no effect at all behind them](https://doi.org/10.1287/mnsc.2021.4207).
+
+## Watch and read
+
+- [Trustworthy Online Controlled Experiments: Five Puzzling Outcomes Explained](https://exp-platform.com/Documents/puzzlingOutcomesInControlledExperiments.pdf) by Ronny Kohavi and colleagues: the Bing bug and four more mysteries, solved one by one. Start here.
+- [How Not To Run an A/B Test](https://www.evanmiller.org/how-not-to-run-an-ab-test.html) by Evan Miller: the classic short article on peeking.
+- [p-hacking: What it is and how to avoid it!](https://www.youtube.com/watch?v=HDCOUXE3HMM) by StatQuest: why testing many things finds something, and why adding data until it works is cheating.
+- [A/B Testing Myths](https://www.youtube.com/watch?v=NgMHrQkmmFI) by Ronny Kohavi: a talk by one of the authors of the Bing paper.
+- [Significant](https://xkcd.com/882/) by xkcd: an A/B/C test with 20 colors of jelly beans, in one comic.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+I tested a button against an exact copy of itself.
+
+I simulated it 100,000 times. Two weeks each, checking the results every day, and stopping as soon as p < 0.05.
+
+The copy "won" or "lost" in `{python} pct(peek14)` of the tests. Not 5%.
+
+Nothing was wrong with the formula. I just gave luck 14 chances instead of one.
+
+Three habits that fix it:
+
+→ decide the metric and the number of users before you start
+→ if you want to look early, use a test that's built for it
+→ run A/A tests: if identical versions keep "winning", fix the setup, not the button
+
+When did you last test your test?
+:::
