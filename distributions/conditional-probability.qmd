@@ -488,7 +488,7 @@ flowchart TB
   click BER "bernoulli.html"
 ```
 
-It's also hiding in every p-value: the chance of the data *given* no effect. That one is waiting in the Statistics Detours.
+It's also hiding in every p-value: the chance of data at least this extreme, *given* no effect. That one has its own detour: [the infamous p-value](../statistics/p-value.qmd).
 
 Next stop: the [Bernoulli](bernoulli.qmd), the simplest distribution there is, and then what you get when you add independent ones up, the [Binomial](binomial.qmd).
 
