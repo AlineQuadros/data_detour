@@ -196,13 +196,15 @@ Look at where each histogram is centred, though. The bootstrap is centred on **y
 
 ```{mermaid}
 flowchart TB
-  Q{What's your<br/>question?} -->|How sure am I<br/>of this number?| B["Bootstrap:<br/>draw with replacement"]
-  Q -->|Could chance explain<br/>this difference?| P["Permutation test:<br/>shuffle the labels"]
-  Q -->|How will my model do<br/>on new data?| C["Cross-validation:<br/>hold out each part in turn"]
-  B --> D{Are your rows<br/>independent?}
+  Q([Do you want to test a<br/>model on new data?]) -->|yes| C["Cross-validation:<br/>hold out each part in turn"]
+  Q -->|no| S([Could chance explain<br/>this difference?])
+  S -->|no, how sure am I<br/>of this number?| B["Bootstrap:<br/>draw with replacement"]
+  S -->|that's my<br/>question| P["Permutation test:<br/>shuffle the labels"]
+  B --> D([Are your rows<br/>independent?])
   D -->|yes| R[Resample rows]
-  D -->|several rows<br/>per customer| CL[Resample<br/>whole customers]
-  D -->|ordered<br/>in time| BL[Resample<br/>blocks of time]
+  D -->|no| G([What links them?])
+  G -->|the same<br/>customer| CL[Resample whole<br/>customers]
+  G -->|time| BL[Resample<br/>blocks of time]
 ```
 
 The older cousin is the **jackknife**: leave out one value at a time and see how much the result changes. The bootstrap started as an attempt to understand it better.
@@ -592,10 +594,10 @@ Resampling customers gives a standard error about `{python} f"{ratio:.0f}"` time
 
 ```{mermaid}
 flowchart TB
-  EV["Expectation and variance:<br/>how much can I trust an average?"] -->|no formula for<br/>your number?| B((Bootstrap))
+  EV["How much can I<br/>trust an average?"] -->|no formula for<br/>your number?| B((Bootstrap))
   B -->|cut off 2.5%<br/>at each end| CI[Confidence intervals]
   B -->|train a model on<br/>each resample| RF[Bagging and<br/>random forests]
-  B -->|resample the<br/>test set| ME[Comparing models]
+  CI -->|resample the<br/>test set| ME[Comparing models]
   click EV "expectation-variance.html"
 ```
 
