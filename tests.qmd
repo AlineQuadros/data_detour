@@ -1,7 +1,7 @@
 ---
 title: "Test yourself"
 subtitle: "Interview-style questions from every detour, in one place. Answers are folded away."
-description: "Interview-style questions on the Poisson, Binomial, Bernoulli, Normal and Log-Normal distributions, with hidden answers."
+description: "Interview-style questions on the Poisson, Binomial, Bernoulli, Normal, Log-Normal and Negative Binomial distributions, with hidden answers."
 ---
 
 ```{python}
@@ -31,7 +31,7 @@ Six histograms, six suspects. Open the evidence and work out which distribution 
 
 ::: {.callout-note icon="false"}
 ## 🏢 Where would you use it?
-Twelve real problems from Netflix, Lyft, eBay, DoorDash and friends. Pick the distribution, then see what they actually used. [Take the quiz](wild-quiz.qmd).
+Fourteen real problems from Netflix, Lyft, eBay, DoorDash and friends. Pick the distribution, then see what they actually used. [Take the quiz](wild-quiz.qmd).
 :::
 
 ::: {.callout-tip icon="false"}
@@ -72,4 +72,11 @@ Often yes, because the test is about the *averages*, and the CLT makes averages 
 ::: {.callout-note collapse="true"}
 ## Q: You trained a regression on log(transaction amount). To forecast next month's total volume, you exponentiate each prediction and add them up. What's wrong?
 Exponentiating a prediction of log(y) gives the conditional **median** (geometric mean), not the conditional mean, so the total is biased low. With residual variance σ² on the log scale, the mean is $e^{\sigma^2/2}$ times larger: for σ ≈ `{python} f"{sg:.2f}"` that's ×`{python} f"{retrans:.2f}"`. Fix it with that factor (if the residuals are Normal), with Duan's smearing estimate, or by fitting a model for the mean directly, such as a Gamma or Tweedie GLM with a log link.
+:::
+
+## No. 7 · [The Negative Binomial Distribution](distributions/negative-binomial.qmd)
+
+::: {.callout-note collapse="true"}
+## Q: You call the customers who contacted support most last month. This month they contact you much less. Did the calls work?
+You can't tell yet. Customers picked for an extreme month had high rates *and* bad luck, and the luck doesn't repeat, so their average falls anyway. That's regression to the mean. Compare them with a random group of equally busy customers who didn't get a call.
 :::

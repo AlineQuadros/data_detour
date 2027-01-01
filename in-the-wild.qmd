@@ -1,7 +1,7 @@
 ---
 title: "Detours in the Wild"
 subtitle: "Real companies, real products, and the distributions behind them."
-description: "Engineering blog posts from Netflix, Lyft, Spotify, eBay, DoorDash, Uber, Yelp and Microsoft that name the probability distribution behind a real product."
+description: "Engineering blog posts from Netflix, Lyft, Spotify, eBay, DoorDash, Uber, Yelp, Microsoft, Amazon and Shopify that name the probability distribution behind a real product."
 image: stickers-library/fish-lambda.png
 resources:
   - stickers-library/*.png

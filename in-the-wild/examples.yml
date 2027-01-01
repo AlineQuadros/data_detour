@@ -3,6 +3,7 @@
 # dist: answer shown in the quiz. also: other fair answers, never used as wrong options. page: detour link, or empty while the page is planned.
 - company: Netflix
   dist: Poisson
+  also: [Negative Binomial]
   page: distributions/poisson.qmd
   sticker: distributions/stickers/fish-lambda.png
   problem: "Catch crashes and playback errors in a new app release within minutes, by comparing how often they happen on the old and new versions."
@@ -12,7 +13,7 @@
   year: 2024
 - company: Lyft
   dist: Poisson
-  also: [Exponential]
+  also: [Exponential, Negative Binomial]
   page: distributions/poisson.qmd
   sticker: distributions/stickers/fish-arrivals.png
   problem: "Set surge prices in real time so riders don't wait too long and drivers don't sit idle. That needs a model of when riders open the app."
@@ -117,3 +118,24 @@
   title: "Uber's Experimentation Platform"
   url: https://eng.uber.com/xp/
   year: null
+# The two below were checked 2027-01-01.
+- company: Amazon
+  dist: Negative Binomial
+  also: [Poisson]
+  page: distributions/negative-binomial.qmd
+  sticker: stickers-library/puffer-negbinomial.png
+  problem: "Forecast unit sales across a huge catalogue where a few products sell constantly and most barely sell at all. The counts spread out far more than their average suggests."
+  quote: "the negative binomial distribution is a commonly used choice"
+  title: "DeepAR: Probabilistic Forecasting with Autoregressive Recurrent Networks"
+  url: https://arxiv.org/abs/1704.04110
+  year: 2017
+- company: Shopify
+  dist: Negative Binomial
+  also: [Poisson, Exponential]
+  page: distributions/negative-binomial.qmd
+  sticker: stickers-library/puffer-negbinomial.png
+  problem: "Tell merchants which customers are likely to buy again, when every customer buys at their own rate."
+  quote: "They call it the BG/NBD (Beta Geometric / Negative Binomial Distribution) model."
+  title: "How Shopify Merchants can Measure Retention"
+  url: https://shopify.engineering/how-shopify-merchants-can-measure-retention
+  year: 2017

@@ -67,7 +67,7 @@ const CASES=[
    coin:d=>`My variance is always below my average. Here it's ${d.vr} against ${d.avg}, so it can't be me.`,
    owl:'I\'m symmetric, and this has one long tail on the right. If I made data with this average and spread, plenty of it would be below zero.',
    peacock:'I do love a long tail on the right. But I never produce an exact zero, and this data is full of them.'},
-  why:d=>`It's an impostor. The average is ${d.avg}, but the variance is ${d.vr}, about ${d.ratio} times the average. This is overdispersion: the alerts come in bursts. The real culprit is a Negative Binomial, which isn't in the line-up.`,
+  why:d=>`It's an impostor. The average is ${d.avg}, but the variance is ${d.vr}, about ${d.ratio} times the average. This is overdispersion: the alerts come in bursts. The real culprit is a <a href="${DETOURS}negative-binomial.html" target="_blank" rel="noopener">Negative Binomial</a>, which isn't in the line-up.`,
   tell:'Looks like a Poisson, but the variance is far above the average.'},
  {id:'twin',title:'Fraud in the payment batches',story:'A team reviews card payments in batches. For each batch, we counted how many of the payments turned out to be fraud.',
   each:'batches',x:'Fraudulent payments per batch',say:k=>`${some(k,'payment')} ${k===1?'was':'were'} fraud`,by:'coin',pmf:binomial(1000,.002),

@@ -26,6 +26,7 @@ Which distribution fits depends on **what you are counting or measuring**:
 | One yes/no outcome | Bernoulli | [No. 3](bernoulli.qmd) |
 | Successes out of a known number of tries | Binomial | [No. 2](binomial.qmd) |
 | Events in a time window, with no fixed number of tries | Poisson | [No. 1](poisson.qmd) |
+| Event counts that are lumpy: many zeros, a few very large, variance well above the mean | Negative Binomial | [No. 7](negative-binomial.qmd) |
 | A continuous value that piles up symmetrically around a mean | Normal | [No. 4](normal.qmd) |
 | A positive amount with a long right tail, that grows by multiplying | Log-normal | [No. 5](lognormal.qmd) |
 
@@ -45,5 +46,6 @@ flowchart TB
   click Bin "binomial.html"
   click P "poisson.html"
   click N "normal.html"
+  click NB "negative-binomial.html"
   click LN "lognormal.html"
 ```
