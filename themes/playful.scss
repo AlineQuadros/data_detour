@@ -534,3 +534,367 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
     display: none;
   }
 }
+
+/* ---------- Who made this data? (game) ---------- */
+.wm,.wm * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.wm {
+  color: $ig-ink;
+  line-height: 1.5;
+  margin-bottom: 2rem;
+}
+.wm h2,.wm h3 {
+  font-family: Anton,Impact,sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  opacity: 1;
+}
+.wm h2 {
+  font-size: 1.5rem;
+}
+.wm h3 {
+  font-size: 1.15rem;
+}
+.wm .anton {
+  line-height: 1.05;
+}
+.wm p {
+  margin: .4rem 0 0;
+}
+.wm button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.wm button.anton {
+  font-family: Anton,Impact,sans-serif;
+  font-size: 1.25rem;
+}
+.wm button:focus-visible,.wm a:focus-visible {
+  outline: 4px solid $ig-blue;
+  outline-offset: 3px;
+}
+.wm-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 10px 24px;
+}
+.wm-top p {
+  max-width: 60ch;
+}
+.wm-status {
+  scroll-margin-top: 90px;
+  display: flex;
+  gap: 8px;
+  font-weight: 800;
+}
+.wm-status span {
+  background: #fffaf2;
+  border: 2px solid $ig-ink;
+  border-radius: 999px;
+  padding: 2px 14px;
+  white-space: nowrap;
+}
+.wm-card {
+  background: #fffaf2;
+  border: 3px solid $ig-ink;
+  border-radius: 1rem;
+  padding: 16px 18px;
+  box-shadow: 5px 5px 0 $ig-ink;
+}
+.wm-scene {
+  display: grid;
+  grid-template-columns: minmax(0,1.6fr) minmax(0,1fr);
+  gap: 20px;
+  margin: 18px 0 24px;
+}
+#wm-chart {
+  display: block;
+  width: 100%;
+  height: 290px;
+  margin-top: 10px;
+}
+#wm-chart text {
+  font: 700 13px Nunito,system-ui,sans-serif;
+  fill: $ig-ink;
+}
+.wm-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.wm-key i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: $ig-blue;
+  border: 2px solid #fffaf2;
+  outline: 2px solid $ig-blue;
+  flex: none;
+}
+.wm-bags {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.wm .wm-bag {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 2px dashed $ig-ink;
+  border-radius: .8rem;
+  background: #fff;
+  padding: 10px 14px;
+  min-height: 48px;
+  font-weight: 800;
+}
+.wm button.wm-bag:hover:not(:disabled) {
+  background: #ffe0cc;
+}
+.wm button.wm-bag:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.wm-bag small {
+  display: block;
+  font-size: .9rem;
+  font-weight: 400;
+}
+.wm-how {
+  max-width: 75ch;
+}
+.wm-bag.open {
+  border-style: solid;
+}
+.wm .wm-bag.open p {
+  font-weight: 400;
+  margin-top: 2px;
+}
+.wm-line {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  margin-top: 10px;
+  border: 3px solid $ig-ink;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 5px 5px 0 $ig-ink;
+  background: repeating-linear-gradient(#fffaf2 0 30px,#dccdb3 30px 32px);
+}
+.wm-sus {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 0;
+  border-right: 2px solid $ig-ink;
+  background: none;
+  padding: 14px 0 0;
+  min-height: 170px;
+}
+.wm-sus:last-child {
+  border-right: 0;
+}
+.wm-pic {
+  height: 104px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 6px;
+}
+.wm-pic img {
+  max-width: 100%;
+  max-height: 104px;
+  object-fit: contain;
+  transition: transform .15s;
+}
+.wm .wm-pic .anton {
+  font-size: 5.6rem;
+  line-height: 1;
+}
+.wm-name {
+  display: block;
+  background: $ig-ink;
+  color: $ig-cream;
+  font-weight: 800;
+  font-size: .95rem;
+  padding: 9px 4px;
+  text-align: center;
+  line-height: 1.2;
+}
+.wm-sus:hover:not(:disabled) img {
+  transform: translateY(-5px);
+}
+.wm-sus:hover:not(:disabled) .wm-name {
+  background: $ig-orange;
+  color: $ig-ink;
+}
+.wm-sus:focus-visible {
+  outline-offset: -5px;
+}
+.wm-sus:disabled {
+  cursor: default;
+}
+.wm-sus.out .wm-pic {
+  opacity: .3;
+}
+.wm-sus.hit {
+  background: $ig-orange;
+}
+.wm-sus.hit .wm-name {
+  background: $ig-blue;
+  color: #fff;
+}
+.wm .wm-stamp {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-10deg);
+  font-size: 1.15rem;
+  background: #fffaf2;
+  border: 3px solid $ig-ink;
+  border-radius: .4rem;
+  padding: 4px 9px;
+}
+.hit .wm-stamp {
+  top: 6px;
+  background: $ig-blue;
+  color: #fff;
+}
+#wm-say {
+  margin-top: 20px;
+}
+.wm-bubble {
+  display: grid;
+  grid-template-columns: 84px minmax(0,1fr);
+  gap: 16px;
+  align-items: center;
+}
+.wm-bubble img {
+  width: 84px;
+  max-height: 80px;
+  object-fit: contain;
+}
+.wm .wm-bubble .anton {
+  font-size: 4rem;
+  text-align: center;
+}
+.wm-verdict {
+  background: $ig-blue;
+  color: #fff;
+}
+.wm .wm-verdict a {
+  color: #fff;
+}
+.wm-verdict p {
+  max-width: 75ch;
+}
+.wm-go {
+  display: inline-block;
+  margin-top: 14px;
+  background: $ig-orange;
+  color: $ig-ink;
+  border: 3px solid $ig-ink;
+  border-radius: .8rem;
+  padding: 8px 22px;
+  font-size: 1.25rem;
+  box-shadow: 3px 3px 0 $ig-ink;
+}
+.wm-go:hover {
+  transform: translate(1px,1px);
+  box-shadow: 2px 2px 0 $ig-ink;
+}
+.wm-end {
+  margin-top: 18px;
+}
+.wm .wm-big {
+  font-size: clamp(3rem,10vw,5rem);
+  color: $ig-blue;
+}
+.wm-recap {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.wm .wm-recap li {
+  display: grid;
+  grid-template-columns: 64px minmax(0,1fr) auto;
+  gap: 14px;
+  align-items: center;
+  border-top: 2px dashed $ig-ink;
+  padding: 10px 0;
+}
+.wm-recap img {
+  width: 64px;
+  max-height: 52px;
+  object-fit: contain;
+}
+.wm .wm-recap .anton {
+  font-size: 2.4rem;
+  text-align: center;
+}
+.wm-recap b {
+  display: block;
+}
+.wm-pts {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.wm .wm-foot {
+  margin-top: 26px;
+  font-size: .9rem;
+}
+.wm [hidden] {
+  display: none!important;
+}
+@media(max-width:760px) {
+  .wm-scene {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .wm-line {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+  .wm-sus {
+    min-height: 136px;
+  }
+  .wm-name {
+    min-height: 55px;
+    display: grid;
+    place-items: center;
+  }
+  .wm-sus:nth-child(3) {
+    border-right: 0;
+  }
+  .wm-pic,.wm-pic img {
+    height: 80px;
+    max-height: 80px;
+  }
+  .wm .wm-pic .anton {
+    font-size: 4.4rem;
+  }
+  #wm-chart {
+    height: 260px;
+  }
+  .wm-bubble {
+    grid-template-columns: 60px minmax(0,1fr);
+    gap: 12px;
+  }
+  .wm-bubble img {
+    width: 60px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .wm * {
+    transition: none!important;
+  }
+}

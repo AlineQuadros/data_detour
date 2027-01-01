@@ -8,7 +8,7 @@
 
 ## Suggested additions
 - [ ] **Real-world examples for planned pages.** Verified company-blog links for Exponential, Uniform, Chi-squared and t are in the project's research/real-world-examples.md. They are already on the "Detours in the Wild" gallery and quiz (in-the-wild/examples.yml). When each page ships, set its `page:` there and add a `distributions/_in-the-wild/<name>.md` block.
-- [ ] **"Test yourself" questions** now live on one page (tests.qmd), grouped by detour. Aline has new ideas for it (parked for now).
+- [ ] **"Test yourself" questions** now live on one page (tests.qmd), grouped by detour. The "Who made this data?" game (who-made-this-data.qmd) is the first interactive one. Next for it: cases where the penguin, owl and peacock are guilty.
 - [ ] **Remaining distribution pages:** Bernoulli, Binomial, Normal and Log-normal are done. Still to do: Negative Binomial, Exponential, Gamma.
 - [x] **Log-normal mascot sticker.** Peacock (stickers-library/peacock-lognormal.png) on the Detour No. 5 hero and social card.
 - [ ] **Map bubble for Log-normal.** The illustrated map has no Log-normal spot yet, so Detour No. 5 is only in the trail list. Add one if the map is redrawn.

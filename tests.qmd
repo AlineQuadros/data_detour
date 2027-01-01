@@ -25,7 +25,12 @@ retrans = np.exp(s2 / 2)
 ```
 
 ::: {.callout-note icon="false"}
-## 🏢 New: Where would you use it?
+## 🔍 New: Who made this data?
+Six histograms, six suspects. Open the evidence and work out which distribution generated the numbers. [Play the game](who-made-this-data.qmd).
+:::
+
+::: {.callout-note icon="false"}
+## 🏢 Where would you use it?
 Twelve real problems from Netflix, Lyft, eBay, DoorDash and friends. Pick the distribution, then see what they actually used. [Take the quiz](wild-quiz.qmd).
 :::
 
