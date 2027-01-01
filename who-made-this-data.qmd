@@ -1,0 +1,36 @@
+---
+title: "Who made this data?"
+description: "A detective game about probability distributions: read a histogram, open the evidence, and pick the distribution that generated the data."
+image: distributions/stickers/fish-lambda.png
+resources:
+  - stickers-library/*.png
+  - distributions/stickers/fish-lambda.png
+  - games/who-made-this-data.js
+toc: false
+page-layout: full
+---
+
+```{=html}
+<div class="wm">
+ <header class="wm-top">
+  <p id="wm-intro">Different situations leave different patterns in data. In each of the six cases you get 1,000 observations, drawn as a histogram. Your task is to work out which probability distribution they came from. Each distribution is played by a mascot, and the evidence helps you rule out the wrong ones.</p>
+  <div class="wm-status"><span id="wm-case"></span><span id="wm-score"></span></div>
+ </header>
+ <div id="wm-game">
+  <section class="wm-scene">
+   <div class="wm-card"><h2 id="wm-title"></h2><p id="wm-story"></p><p id="wm-read"></p>
+    <svg id="wm-chart" role="img"></svg><div class="wm-key" id="wm-key" hidden><i></i><span id="wm-keytext"></span></div></div>
+   <div class="wm-card"><h2>Evidence</h2><p id="wm-budget"></p><div class="wm-bags" id="wm-bags"></div></div>
+  </section>
+  <h2>The line-up</h2>
+  <p class="wm-how">One of these characters generated the numbers. Read the histogram, open two evidence bags, then accuse someone.</p>
+  <div class="wm-line" id="wm-line"></div>
+  <div id="wm-say" aria-live="polite"></div>
+ </div>
+ <section class="wm-card wm-end" id="wm-end" hidden></section>
+ <p class="wm-foot">The scenarios are made up and the data is simulated: 1,000 fresh values per case, drawn from the culprit each time you play.</p>
+</div>
+<script src="games/who-made-this-data.js"></script>
+```
+
+More practice: [Test yourself](tests.qmd) · [Where would you use it?](wild-quiz.qmd)
