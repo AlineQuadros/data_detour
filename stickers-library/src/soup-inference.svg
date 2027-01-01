@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" width="560" height="440">
+<defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="11" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<!-- steam -->
+<path d="M150,92 q-18,-20 0,-38 t0,-36 M222,84 q-18,-20 0,-38 t0,-36 M294,92 q-18,-20 0,-38 t0,-36" stroke="#1a1a1a" stroke-width="7" fill="none" opacity=".55"/>
+<!-- legs and shoes -->
+<path d="M176,370 V402 M268,370 V402" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M178,398 q-42,-4 -42,26 h50 z M266,398 q42,-4 42,26 h-50 z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<!-- pot handles -->
+<path d="M76,196 q-46,2 -40,36 q6,26 46,20" stroke="#1a1a1a" stroke-width="22" fill="none"/>
+<path d="M76,196 q-46,2 -40,36 q6,26 46,20" stroke="#ff6b1a" stroke-width="8" fill="none"/>
+<!-- pot -->
+<path d="M66,150 L82,326 Q88,376 140,376 L304,376 Q356,376 362,326 L378,150 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M96,206 L106,310" stroke="#5d86f0" stroke-width="10" fill="none"/>
+<!-- soup: 6 orange and 4 blue pieces in every 10, the page's 60% -->
+<ellipse cx="222" cy="150" rx="160" ry="44" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="8"/>
+<ellipse cx="222" cy="152" rx="136" ry="31" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+<g stroke="#1a1a1a" stroke-width="4"><g fill="#ff6b1a"><circle cx="118" cy="150" r="9"/><circle cx="168" cy="166" r="9"/><circle cx="196" cy="134" r="9"/><circle cx="244" cy="166" r="9"/><circle cx="276" cy="140" r="9"/><circle cx="322" cy="158" r="9"/></g>
+<g fill="#1f4fd8"><circle cx="146" cy="138" r="9"/><circle cx="208" cy="162" r="9"/><circle cx="238" cy="134" r="9"/><circle cx="290" cy="166" r="9"/></g></g>
+<!-- face -->
+<ellipse cx="184" cy="256" rx="27" ry="32" fill="#fff" stroke="#1a1a1a" stroke-width="6"/><ellipse cx="258" cy="256" rx="27" ry="32" fill="#fff" stroke="#1a1a1a" stroke-width="6"/>
+<ellipse cx="196" cy="254" rx="14" ry="19" fill="#1a1a1a"/><ellipse cx="270" cy="254" rx="14" ry="19" fill="#1a1a1a"/>
+<circle cx="201" cy="246" r="6" fill="#fff"/><circle cx="275" cy="246" r="6" fill="#fff"/>
+<path d="M158,212 q20,-14 42,-4 M244,204 q22,-10 42,6" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<path d="M194,312 q28,32 60,0 z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<ellipse cx="146" cy="304" rx="14" ry="9" fill="#5d86f0"/><ellipse cx="300" cy="304" rx="14" ry="9" fill="#5d86f0"/>
+<!-- spoon, holding the same mix, and the arm that lifts it -->
+<path d="M466,128 L420,300" stroke="#1a1a1a" stroke-width="20" fill="none"/><path d="M466,128 L420,300" stroke="#f2a541" stroke-width="8" fill="none"/>
+<ellipse cx="478" cy="92" rx="66" ry="44" fill="#f2a541" stroke="#1a1a1a" stroke-width="8"/>
+<ellipse cx="478" cy="88" rx="49" ry="29" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="5"/>
+<g stroke="#1a1a1a" stroke-width="4"><circle cx="450" cy="88" r="9" fill="#ff6b1a"/><circle cx="472" cy="76" r="9" fill="#1f4fd8"/><circle cx="476" cy="101" r="9" fill="#ff6b1a"/><circle cx="498" cy="78" r="9" fill="#ff6b1a"/><circle cx="504" cy="98" r="9" fill="#1f4fd8"/></g>
+<path d="M366,262 Q396,292 426,262" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<circle cx="430" cy="258" r="15" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+</g></svg>

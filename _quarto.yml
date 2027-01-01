@@ -58,6 +58,8 @@ website:
           contents:
             - text: "No. 9 · Expectation and variance"
               href: statistics/expectation-variance.qmd
+            - text: "No. 11 · Descriptive vs inferential"
+              href: statistics/descriptive-inferential.qmd
     - title: "Model Detours"
       contents:
         - text: "All model detours"
