@@ -17,7 +17,7 @@ resources:
     <a class="map-spot map-region map-live" href="statistics/index.html" style="left:21.48%;top:40.04%;width:21.81%;height:15.62%" aria-label="Statistics & Inference"><span class="map-tip">Statistics & Inference</span></a>
     <span class="map-spot map-topic map-soon" style="left:11.07%;top:49.32%;width:9.64%;height:4.59%" role="img" aria-label="Estimation, coming soon"><span class="map-tip">Estimation · coming soon</span></span>
     <span class="map-spot map-topic map-soon" style="left:14.19%;top:56.84%;width:13.67%;height:4.88%" role="img" aria-label="Hypothesis testing, coming soon"><span class="map-tip">Hypothesis testing · coming soon</span></span>
-    <span class="map-spot map-topic map-soon" style="left:42.84%;top:51.17%;width:8.07%;height:4.69%" role="img" aria-label="p-values, coming soon"><span class="map-tip">p-values · coming soon</span></span>
+    <a class="map-spot map-topic map-live" href="statistics/p-value.html" style="left:42.84%;top:51.17%;width:8.07%;height:4.69%" aria-label="p-values"><span class="map-tip">p-values</span></a>
     <span class="map-spot map-topic map-soon" style="left:34.70%;top:56.45%;width:10.22%;height:6.25%" role="img" aria-label="Confidence intervals, coming soon"><span class="map-tip">Confidence intervals · coming soon</span></span>
     <a class="map-spot map-region map-live" href="ml/index.html" style="left:69.66%;top:20.70%;width:21.48%;height:17.58%" aria-label="Machine Learning Fundamentals"><span class="map-tip">Machine Learning Fundamentals</span></a>
     <span class="map-spot map-topic map-soon" style="left:67.25%;top:17.38%;width:8.40%;height:6.25%" role="img" aria-label="Supervised learning, coming soon"><span class="map-tip">Supervised learning · coming soon</span></span>
@@ -44,7 +44,7 @@ resources:
   <div class="trail-leg trail-stats">
     <div class="trail-h"><a href="statistics/index.html">Statistics Detours</a></div>
     <p>The hills: testing, intervals, estimators.</p>
-    <ul><li><a href="statistics/expectation-variance.html">No. 9 · Expectation and variance</a></li><li><span>Hypothesis testing</span> <em class="soon">soon</em></li><li><span>p-values</span> <em class="soon">soon</em></li><li><span>Confidence intervals</span> <em class="soon">soon</em></li><li><span>Estimation</span> <em class="soon">soon</em></li></ul>
+    <ul><li><a href="statistics/expectation-variance.html">No. 9 · Expectation and variance</a></li><li><span>Hypothesis testing</span> <em class="soon">soon</em></li><li><a href="statistics/p-value.html">No. 12 · The infamous p-value</a></li><li><span>Confidence intervals</span> <em class="soon">soon</em></li><li><span>Estimation</span> <em class="soon">soon</em></li></ul>
   </div>
   <div class="trail-leg trail-ml">
     <div class="trail-h"><a href="ml/index.html">Model Detours</a></div>
@@ -77,4 +77,4 @@ Each detour is numbered in the order it was published, and every one follows the
 
 Want to check what stuck? The interview-style questions from every detour live on one page: **[Test yourself](tests.qmd)**.
 
-**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd) · [No. 4: The Normal Distribution](distributions/normal.qmd) · [No. 5: The Log-Normal Distribution](distributions/lognormal.qmd) · [No. 6: Sigmoid vs Softmax](ml/sigmoid-softmax.qmd) · [No. 7: The Negative Binomial Distribution](distributions/negative-binomial.qmd) · [No. 8: Conditional Probability](distributions/conditional-probability.qmd) · [No. 9: Expectation and Variance](statistics/expectation-variance.qmd)
+**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd) · [No. 4: The Normal Distribution](distributions/normal.qmd) · [No. 5: The Log-Normal Distribution](distributions/lognormal.qmd) · [No. 6: Sigmoid vs Softmax](ml/sigmoid-softmax.qmd) · [No. 7: The Negative Binomial Distribution](distributions/negative-binomial.qmd) · [No. 8: Conditional Probability](distributions/conditional-probability.qmd) · [No. 9: Expectation and Variance](statistics/expectation-variance.qmd) · [No. 12: The Infamous p-value](statistics/p-value.qmd)

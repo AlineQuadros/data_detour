@@ -1,0 +1,551 @@
+---
+title: "Detour No. 12: The Infamous p-value"
+subtitle: "What it is, what it isn't, and why almost everyone gets it wrong."
+description: "What a p-value is, in one diagram, and the eight things it isn't, with examples: not the chance of no effect, not the size of the effect, not proof. Plus how to read one, p-hacking and the papers worth reading."
+image: stickers/outlaw-pvalue.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+from statsmodels.stats.proportion import proportions_ztest
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+
+# Running example: two reminder messages for late payments, 1,000 customers each
+n, a, b = 1000, 100, 130
+gap = (b - a) / n
+p_val = stats.fisher_exact([[a, n - a], [b, n - b]])[1]   # = the exact shuffle p-value for equal groups
+def se(pa, pb, n): return np.sqrt(pa * (1 - pa) / n + pb * (1 - pb) / n)
+def ci(pa, pb, n): d, e = pb - pa, 1.96 * se(pa, pb, n); return d - e, d + e
+lo, hi = ci(a / n, b / n, n)
+null = stats.hypergeom(2 * n, a + b, n)                    # payers landing in one group when labels don't matter
+
+# If the true gap were exactly what we saw, how often would a repeat reach p <= 0.05?
+repeat = stats.norm.sf(1.96 - gap / se(a / n, b / n, n))
+
+# Coin: six identical flips in a row, either side
+p_coin = 2 / 2**6
+
+# Size: tiny gap, huge sample / big gap, small sample
+p_huge = proportions_ztest([200_000, 202_000], [2_000_000] * 2)[1]
+p_small = stats.fisher_exact([[20, 180], [30, 170]])[1]
+s_lo, s_hi = ci(0.10, 0.15, 200)
+
+# 1,000 ideas, 10% work, 80% power, 2.5% chance of a false win
+true_w, false_w = 1000 * .10 * .80, 1000 * .90 * .025
+fpr = false_w / (true_w + false_w)
+p20 = 1 - 0.95**20
+
+# Tea: 8 cups, 4 of each
+p_tea = 1 / 70; p_tea1 = 17 / 70
+
+# Best case for "no effect" at a given p, with 50/50 odds beforehand (Sellke, Bayarri and Berger bound)
+def floor(p): b_ = -np.e * p * np.log(p); return b_ / (1 + b_)
+sval = -np.log2(p_val)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+ORANGE, BLUE, INK = "#ff6b1a", "#1f4fd8", "#161310"
+
+# 100 replays: evenly spaced quantiles of the exact "labels don't matter" distribution, in percentage points
+q = (2 * null.ppf((np.arange(100) + .5) / 100) - (a + b)) / n * 100
+extreme = np.abs(q) >= 100 * gap - 1e-9
+assert extreme.sum() == 4 and round(100 * p_val) == 4
+
+def dots(w, r, fs, phone=False):
+    """One dot per replay, stacked by size of the gap."""
+    X = lambda v: w / 2 + v / 4.6 * (w / 2 - 10)
+    bw = .6; step = 2 * r + 2
+    k = np.where(extreme, np.sign(q) * 5.5, np.clip(np.floor(q / bw), -5, 4) + .5)
+    cols = {c: (k == c).sum() for c in sorted(set(k))}
+    top = max(cols.values()); H = top * step + .8 * fs; base = H + 8
+    s = [f'<svg viewBox="0 0 {w} {base + 4.1*fs:.0f}" role="img" aria-label="100 dots, one for each replay in a world where the two messages work equally well. 96 blue dots pile up around a gap of zero. 4 orange dots, 2 on each side, show a gap of 3 points or more.">',
+         f'<g font-family="Nunito,sans-serif" font-weight="800" font-size="{fs}" fill="{INK}" text-anchor="middle">']
+    for x0, x1 in ((-4.6, -3), (3, 4.6)):
+        s.append(f'<rect x="{X(x0):.1f}" y="{base - 8.6*fs:.1f}" width="{X(x1)-X(x0):.1f}" height="{8.6*fs:.1f}" fill="{ORANGE}" opacity=".18"/>')
+    for c, m_ in cols.items():
+        for j in range(m_):
+            s.append(f'<circle cx="{X(c*bw):.1f}" cy="{base - r - 3 - j*step:.1f}" r="{r}" fill="{ORANGE if abs(c) > 5 else BLUE}" stroke="{INK}" stroke-width="{2 if abs(c) > 5 else 0}"/>')
+    s.append(f'<path d="M6,{base} H{w-6}" stroke="{INK}" stroke-width="3"/>')
+    s.append(f'<path d="M{X(3):.1f},{base} V{base - 9.2*fs:.1f}" stroke="{INK}" stroke-width="3" stroke-dasharray="7 5"/>')
+    s.append(f'<path d="M{X(-3):.1f},{base} V{base - 8.6*fs:.1f}" stroke="{INK}" stroke-width="2" stroke-dasharray="3 5"/>')
+    yl = base - 9.8 * fs
+    s.append(f'<text x="{w-8}" y="{yl - 1.15*fs:.1f}" text-anchor="end">Your real result:</text><text x="{w-8}" y="{yl:.1f}" text-anchor="end">+3 points</text>')
+    for v in (-3, 0, 3):
+        s.append(f'<text x="{X(v):.1f}" y="{base + 1.3*fs:.1f}">{("+" if v > 0 else "−" if v < 0 else "") + str(abs(v))}</text>')
+    for v in (-3.8, 3.8):
+        s.append(f'<text x="{X(v):.1f}" y="{base - 7.3*fs:.1f}">2 dots</text>')
+    s.append(f'<text x="{w/2}" y="{base + 2.9*fs:.1f}">{"gap in points, new minus old" if phone else "gap between the two messages, in percentage points (new minus old)"}</text></g></svg>')
+    return "".join(s)
+
+print(f'''
+{F}{{=html}}
+<div class="ig column-page">
+  <div class="ev-head">
+    <div>
+      <div class="ig-kicker">Statistics Detours · Detour No. 12</div>
+      <div class="ig-name ig-name-long">The infamous <span class="pv-p">p-value</span></div>
+      <div class="ig-tag">What it is</div>
+      <p class="ig-q">If nothing were going on, how often would the data look at least this surprising?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/outlaw-pvalue.png" alt="Cartoon letter p dressed as an outlaw, with a blue cowboy hat and a black eye mask, hands up, holding a sign that says 0.04">
+  </div>
+  <div class="pv-steps">
+    <div class="ig-card"><div class="ig-h"><span class="pv-n">1</span> You see a gap</div>
+      <p>The old payment reminder gets <b>{pct(a/n)}</b> of late customers to pay. The new one gets <b>{pct(b/n)}</b>. That's 1,000 customers each, and a gap of <b>3 points</b>.</p></div>
+    <div class="ig-card"><div class="ig-h"><span class="pv-n">2</span> Imagine a boring world</div>
+      <p>Pretend the message makes <b>no difference</b>. The same people would have paid anyway, and only the random split decided who got which message.</p></div>
+    <div class="ig-card"><div class="ig-h"><span class="pv-n">3</span> Replay it 100 times</div>
+      <p>Split the customers at random again and again <b>in that boring world</b>. Each time, write down the gap. That's one dot.</p></div>
+  </div>
+  <div class="ig-card pv-plot">
+    <div class="ig-h"><span class="pv-n">4</span> Count the dots at least as far out as yours</div>
+    <div class="ev-wide">{dots(860, 7.5, 17)}</div>
+    <div class="ev-phone">{dots(350, 5.5, 14, True)}</div>
+  </div>
+  <div class="pv-answer"><span class="pv-big">p = 0.04</span><span>4 of the 100 boring replays gave a gap of 3 points or more, in either direction. <b>That share is the p-value. Nothing else is.</b></span></div>
+</div>
+{F}
+''')
+```
+
+## What the p-value is
+
+> **The p-value is the probability of getting data at least as extreme as yours, if there were really no effect and all your other assumptions held.**
+
+Every part of that sentence matters:
+
+- **"At least as extreme as yours."** Not only a gap of exactly 3 points, but 3 *or more*. We count both directions, because a gap of −3 would have surprised us too.
+- **"If there were really no effect."** This is the boring world, and it has a formal name: the **null hypothesis**. The p-value is calculated *inside* that world. It never steps outside to ask whether you live there.
+- **"All your other assumptions held."** The split was random, customers didn't influence each other, and you planned to look at this one number once. If any of that is false, the p-value can be small for reasons that have nothing to do with your message.
+
+(The 100 dots show a typical set of replays. Counting every possible split gives p = `{python} f"{p_val:.3f}"`.)
+
+So a p-value is a **measure of surprise**. Small means "the boring world would rarely produce this". It points at a conflict between your data and that world, and leaves you to work out why.
+
+Written as a [conditional probability](../distributions/conditional-probability.qmd), it's P(data this extreme | no effect). What everyone wants is P(no effect | data). Nearly every mistake below comes from swapping those two.
+
+## What the p-value isn't
+
+::: {.hook}
+In 2002, psychologists in Germany were shown a result with p = 0.01 and six statements about what it means. All six were false.
+At least one of them was accepted by **100% of the students**, **90% of the professors and lecturers**, and **80% of the people teaching statistics**.
+:::
+
+The survey is by Haller and Krauss, and [this chapter by Gerd Gigerenzer and colleagues](https://pure.mpg.de/pubman/item/item_2101291_6/component/file_3080636/GG_Null_2004.pdf) goes through all six statements. So if you've ever got this wrong, you're in excellent company. Here are the eight things a p-value gets accused of being, and why it's innocent.
+
+```{python}
+#| label: isnt
+#| output: asis
+cards = [
+ ("The chance that there is no effect",
+  f"“p = 0.03, so there's only a 3% chance that it's nothing.”",
+  f"Take a coin from your pocket and flip it six times. You get six heads. For a fair coin, six identical flips have <b>p = {p_coin:.2f}</b>. Is there a 97% chance that your coin is rigged? Of course not. It's an ordinary coin that did something a bit unusual.",
+  "The p-value <b>assumes</b> there is no effect, so it can't also tell you how likely that is. For that, you need to know how plausible the effect was before you looked."),
+ ("The share of your wins that are false",
+  "“We use p &lt; 0.05, so at most 5% of our wins are wrong.”",
+  f"You test 1,000 ideas and 100 of them really work. With 80% power you catch {true_w:.0f}. The other 900 do nothing, but 2.5% of them still look like significant wins: 22 or 23. So <b>{pct(fpr)}</b> of your wins are false.",
+  "The 5% is the false alarm rate <b>among things that don't work</b>, counting false wins and false losses. Among your wins, it depends on how often your ideas work."),
+ ("The size of the effect",
+  "“p = 0.0009! This is huge!”",
+  f"With 2 million customers per message, 10.0% against 10.1% gives <b>p = {p_huge:.4f}</b>. With 200 per message, 10% against 15% gives <b>p = {p_small:.2f}</b>. The smaller p-value belongs to the effect that is 50 times smaller.",
+  "A p-value mixes the size of the effect with the amount of data. Report the <b>effect and its interval</b>, and judge the size from those."),
+ ("Proof of no effect, when it's large",
+  f"“p = {p_small:.2f}, so the new message doesn't work.”",
+  f"That was the small test: 10% against 15%, with 200 customers each. The 95% interval for the gap runs from <b>{100*s_lo:.1f} to +{100*s_hi:.1f} points</b>".replace("-", "−") + ". It could be slightly harmful or it could more than double your payments.",
+  "A large p-value means “this data can't rule out no effect”. The test may simply have been too small. <b>Absence of evidence isn't evidence of absence.</b>"),
+ ("The chance that it will replicate",
+  f"“p = 0.04, so 96 out of 100 repeats would agree.”",
+  f"Suppose the true gap is exactly the 3 points we saw. Run the same test again, and it reaches p ≤ 0.05 only about <b>{pct(repeat)}</b> of the time. That's not much better than a coin flip.",
+  "p-values jump around a lot from one sample to the next. You can <a href='#play-with-it'>watch them dance</a> further down."),
+ ("A border between true and false",
+  "“This one is significant, that one isn't, so they're different.”",
+  "Study A finds an effect of 25 ± 10 (standard error), which is significant. Study B finds 10 ± 10, which is not. But the difference between them is <b>15 ± 14</b>, and that is nowhere near significant.",
+  "0.049 and 0.051 are practically the same evidence. To claim that two results differ, <b>test the difference</b>. The example is from Gelman and Stern, in <a href='#the-papers-worth-your-coffee'>the reading list</a>."),
+ ("A certificate for your experiment",
+  "“p &lt; 0.0001, so the message caused it.”",
+  "The old message went out on the 20th. The new one went out on the 1st, just after payday. The gap is enormous and the p-value is tiny, and <b>the message may have done nothing</b>.",
+  "A small p-value says that luck alone is a poor explanation. It doesn't say which other explanation is right: your idea, a biased split, a logging bug or the calendar."),
+ ("Meaningful when you only show the best one",
+  "“We found a significant result!” (after checking 20 metrics)",
+  f"Test 20 unrelated metrics that didn't move at all, and the chance that at least one shows p ≤ 0.05 is <b>{pct(p20)}</b>.",
+  "A p-value only means what it says if you know <b>how many were calculated</b>. Decide on the main metric first, and correct for the rest."),
+]
+h = ['<div class="pv-rumours">']
+for i, (t, claim, ex_, truth) in enumerate(cards, 1):
+    h.append(f'<div class="pv-card"><div class="pv-not">It isn\'t</div><h3 class="pv-t anchored" id="isnt-{i}">{t}</h3><p class="pv-claim">{claim}</p><p><b class="pv-lab">Example</b> {ex_}</p><p class="pv-truth"><b class="pv-lab">Instead</b> {truth}</p></div>')
+h.append('</div>')
+print(f"\n{F}{{=html}}\n" + "\n".join(h) + f"\n{F}\n")
+```
+
+### So what do I do with one?
+
+```{mermaid}
+flowchart TB
+  P[You have a p-value] --> Q(["Metric, sample size and<br/>stopping point all<br/>decided beforehand?"])
+  Q -->|no| H["Only a hint:<br/>test again on<br/>new data"]
+  Q -->|yes| E["Look at the effect<br/>and its interval"]
+  E --> W(["Is every effect in the<br/>interval worth having?"])
+  W -->|yes| GO[Act on it]
+  W -->|no| S(["Is every one too<br/>small to matter?"])
+  S -->|yes| NO["Not worth it,<br/>even if significant"]
+  S -->|no| MORE["Not settled yet:<br/>collect more data,<br/>or accept the risk"]
+```
+
+For our reminder message, the gap is 3 points and the 95% interval runs from **`{python} f"{100*lo:.1f}"` to `{python} f"{100*hi:.1f}"` points**. That's far more useful than "p = 0.04". If sending the new message costs nothing, go ahead. If it only pays off above 2 points, this test hasn't settled it.
+
+## On the job
+
+- **Experiments.** The most common place to meet one. It's a guard against being fooled by noise, and only one input to the decision to launch.
+- **Regression output.** Every coefficient comes with a p-value. Each one tests "is this coefficient zero, *given the other variables in the model*?" Add or remove a variable and it can change completely. It says nothing about how well the model predicts.
+- **Model comparison.** "Model B beats model A by 2 points on 300 examples" is a gap between two noisy numbers, just like the two messages. Both models saw the same examples, so use a paired test.
+- **Data drift.** A Kolmogorov-Smirnov test on millions of rows gives a tiny p-value every single day. The data did change, by an amount nobody should care about. Set the alert on the *size* of the change.
+- **Assumption checks.** A large p-value from a normality test on 20 rows doesn't make the data [Normal](../distributions/normal.qmd). It means that 20 rows can't tell.
+
+{{< include _in-the-wild/p-value.md >}}
+
+::: {.callout-warning}
+## What happens if you read it wrong?
+
+::: {style="overflow-x: auto;"}
+
+| The reading | What it costs you |
+|---|---|
+| **"Significant, so ship it"** | You launch a pile of real but tiny effects, and each one brings code and complexity to maintain. |
+| **"Not significant, so it doesn't work"** | You kill good ideas because the test was too small to see them. Nobody ever finds out. |
+| **"4%, so we're 96% sure"** | You promise the business a near certainty. When the next test disagrees, people stop trusting experiments, not the p-value. |
+| **"One of the segments is significant!"** | You build a campaign for left-handed customers in Porto. Next quarter the effect is gone. |
+
+:::
+:::
+
+## Traps and misconceptions
+
+The big misconceptions are in the cards above. These are the beginner mistakes that produce a wrong p-value in the first place:
+
+- **Stopping when it turns green.** If you check every day and stop at the first p ≤ 0.05, your real false alarm rate is well above 5%. Fix the sample size beforehand, or use a method built for peeking.
+- **Counting rows instead of customers.** Ten payments from one person aren't ten independent observations. The [Expectation and Variance detour](expectation-variance.qmd) shows how this makes the standard error, and so the p-value, far too small.
+- **Switching to one-sided after seeing the result.** A one-sided test halves the p-value when the gap goes your way. That's fine if you chose it beforehand for a good reason, and cheating if you chose it because p was 0.08.
+- **Writing "p = 0.000".** Software rounds. Write p < 0.001.
+- **Reporting only "p < 0.05".** Give the actual value. 0.049 and 0.0001 are very different amounts of surprise.
+- **Writing "the null hypothesis is accepted".** You either reject it or fail to reject it. The second one isn't a verdict of innocence.
+
+## The story behind it
+
+### A cup of tea
+
+At an agricultural research station in the early 1920s, the algae biologist Muriel Bristol turned down a cup of tea from Ronald Fisher, because he had poured the milk in first. She said she could taste the difference. So they tested it: eight cups, four with milk first and four with tea first, in random order.
+
+The [story goes](https://www.sciencehistory.org/stories/magazine/ronald-fisher-a-bad-cup-of-tea-and-the-birth-of-modern-statistics/) that she got every cup right. How surprising is that if she was only guessing? There are 70 ways to choose which four cups had milk first, and only one is completely right. So **p = 1/70 ≈ `{python} f"{p_tea:.3f}"`**. You can work out that p-value on a napkin, and it contains the whole idea: imagine she's guessing, then ask how often guessing does this well.
+
+Had she mixed up one cup of each kind, 17 of the 70 ways would do at least that well, so p ≈ `{python} f"{p_tea1:.2f}"`. That's not very surprising at all.
+
+### Where 0.05 came from
+
+Not from a theorem. In 1926, Fisher [wrote](https://scispace.com/pdf/on-the-origins-of-the-05-level-of-statistical-significance-2tam7wmaz4.pdf) that if one in twenty didn't seem high enough odds, you could use one in fifty or one in a hundred. Then he said: "Personally, the writer prefers to set a low standard of significance at the 5 per cent point."
+
+It was one scientist's preference, and he added a condition that most people forget. A fact counts as established only when a well-designed experiment *rarely fails* to reach that level. **He was asking for repeated results, not for one lucky p-value.**
+
+### Fifty shades of grey
+
+Matt Motyl was a psychology PhD student with a beautiful result. In data from nearly 2,000 people, political moderates saw shades of grey more accurately than people on the far left or far right. Extremists literally saw the world in black and white. **p = 0.01.**
+
+Before publishing, he and his adviser Brian Nosek ran it again with extra data. **p = 0.59.** The effect was gone, and so was the dream paper.
+
+Nobody cheated. The journalist Regina Nuzzo tells the story in [Statistical errors](https://sites.stat.washington.edu/peter/342/nuzzo.pdf), published in *Nature* in 2014, and it's the best place to start if you read only one thing about p-values.
+
+## The math
+
+Choose a **test statistic** T, a number that gets larger as the data gets more surprising. Here it's the size of the gap. Then
+
+$$
+p = P\big(T \ge t_{\text{obs}} \mid H_0\big)
+$$
+
+::: {.eq-say}
+The p-value is the probability that the test statistic is at least as large as the one you observed, given that the null hypothesis is true.
+:::
+
+**The shortcut for two percentages.** You don't have to replay anything. When the samples are large, the gap follows a [bell curve](../distributions/normal.qmd) in the boring world, so measure it in standard errors:
+
+$$
+\begin{gathered}
+z = \frac{\hat p_B - \hat p_A}{\sqrt{\hat p(1 - \hat p)\left(\frac{1}{n_A} + \frac{1}{n_B}\right)}} \\[6pt]
+p = 2\,P\big(Z \ge |z|\big)
+\end{gathered}
+$$
+
+::: {.eq-say}
+Divide the gap by its standard error, where p̂ is the payment rate of both groups together. Then ask how often a standard Normal lands at least that far from zero, on either side.
+:::
+
+```{python}
+#| label: ztest
+z_ab, p_z = proportions_ztest([b, a], [n, n])
+```
+
+For our messages, z = `{python} f"{z_ab:.2f}"` and p = `{python} f"{p_z:.3f}"`. Counting the random splits exactly gives `{python} f"{p_val:.3f}"`. They differ a little because the bell curve is an approximation.
+
+**What to expect when nothing is going on.** If the null hypothesis is true and the statistic is continuous, every p-value between 0 and 1 is equally likely:
+
+$$
+P(p \le \alpha \mid H_0) = \alpha
+$$
+
+::: {.eq-say}
+With no effect, the chance that p falls at or below 0.05 is exactly 0.05, the chance that it falls at or below 0.20 is 0.20, and so on.
+:::
+
+So p = 0.9 isn't "more null" than p = 0.3. In the boring world, they turn up equally often.
+
+::: {.callout-note collapse="true"}
+## Why are p-values uniform under the null?
+Call F the cumulative distribution of T in the boring world. The p-value is the area to the right of what you saw, so p = 1 − F(T). Then
+
+$$
+\begin{aligned}
+P(p \le \alpha) &= P\big(F(T) \ge 1 - \alpha\big) \\
+&= P\big(T \ge F^{-1}(1 - \alpha)\big) \\
+&= \alpha
+\end{aligned}
+$$
+
+Another way to see it: the p-value is your result's rank among all the results the boring world can produce. If your result came from that world, every rank is equally likely. With counts, such as the number of payers, only some values are possible, so an exact test gives p ≤ 0.05 slightly *less* than 5% of the time.
+:::
+
+::: {.callout-note collapse="true"}
+## So how likely is "no effect" after p = 0.04?
+It depends on how plausible the effect was beforehand, so there's no single answer. But there is a useful floor. Say you start at 50/50. However the effects that do exist are distributed (under fairly general conditions), the chance of no effect is **at least**
+
+$$
+\frac{B}{1 + B}, \quad B = -e \, p \ln p \quad (p < 1/e)
+$$
+
+| p-value | Chance of no effect is at least |
+|---|---|
+| 0.05 | `{python} pct(floor(.05))` |
+| 0.04 | `{python} pct(floor(.04))` |
+| 0.01 | `{python} pct(floor(.01))` |
+| 0.001 | `{python} pct(floor(.001), 1)` |
+
+Even in this best case, p = 0.05 leaves more than a one in four chance that nothing is going on. If the idea was a long shot, it's much worse. Nuzzo's article has a good chart of this.
+:::
+
+::: {.callout-note collapse="true"}
+## A friendlier scale: count the heads
+Turn the p-value into coin flips: −log₂(p) tells you how many heads in a row would be equally surprising from a fair coin. Statisticians call it the **S-value**, or surprisal.
+
+- p = 0.05 is about `{python} f"{-np.log2(.05):.1f}"` heads in a row.
+- p = `{python} f"{p_val:.3f}"`, our message, is `{python} f"{sval:.1f}"` heads.
+- p = 0.005 is `{python} f"{-np.log2(.005):.1f}"` heads.
+
+Four or five heads in a row is worth a raised eyebrow. Would you bet the product roadmap on it?
+:::
+
+**The link to confidence intervals.** A 95% interval contains every effect that your data would *not* reject at p ≤ 0.05. Zero is outside it exactly when p is below 0.05, as long as both come from the same method. The interval tells you that *and* shows which effects are still possible, so it's nearly always the better thing to report.
+
+## Play with it
+
+Run the reminder experiment 1,000 times and collect 1,000 p-values. Start with a message that does nothing at all, then give it a real effect.
+
+```{=html}
+<div class="cp-play">
+  <div class="cp-controls">
+    <label>True effect of the new message <output id="pv-do"></output><input type="range" id="pv-d" min="0" max="5" step="0.5" value="0"></label>
+    <label>Customers per message <output id="pv-no"></output><input type="range" id="pv-n" min="0" max="5" step="1" value="2"></label>
+  </div>
+  <button type="button" class="ev-go" id="pv-go">Run 1,000 new experiments</button>
+  <canvas id="pv-c" role="img"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-hit"></i>p ≤ 0.05, "significant"</span>
+    <span><i class="cp-key cp-false"></i>p above 0.05</span>
+  </div>
+  <p class="cp-read" id="pv-t" aria-live="polite"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("pv-" + id);
+  const RUNS = 1000, BASE = 0.10, sizes = [250, 500, 1000, 2000, 4000, 8000];
+  let seed = 12, z;
+  function newRuns() {
+    let a = seed * 2654435761 >>> 0;
+    const u = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    z = Array.from({ length: RUNS }, () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u()));
+  }
+  // upper tail of the standard Normal (Abramowitz and Stegun 26.2.17)
+  const tail = x => { const t = 1 / (1 + 0.2316419 * x); return 0.3989422804 * Math.exp(-x * x / 2) * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); };
+  function draw() {
+    const d = +$("d").value / 100, n = sizes[+$("n").value];
+    $("do").textContent = d ? "+" + +(d * 100).toFixed(1) + " points" : "none"; $("no").textContent = n.toLocaleString("en-GB");
+    // large-sample z-test: the estimated gap is the true gap plus Normal noise
+    const se = Math.sqrt((BASE * (1 - BASE) + (BASE + d) * (1 - BASE - d)) / n);
+    const ps = z.map(v => Math.min(1, 2 * tail(Math.abs(v + d / se))));
+    const bins = Array(20).fill(0); ps.forEach(p => bins[Math.min(19, Math.max(0, Math.ceil(p * 20) - 1))]++);
+    const c = $("c"), w = c.clientWidth, h = w < 520 ? 260 : 320, dpr = window.devicePixelRatio || 1;
+    c.style.height = h + "px"; c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const L = 46, R = 10, T = 26, B = 44, top = Math.max(120, Math.ceil(Math.max(...bins) / 100) * 100);
+    const X = p => L + p * (w - L - R), Y = v => T + (1 - v / top) * (h - T - B);
+    g.font = "700 13px Nunito, sans-serif"; g.textBaseline = "middle"; g.textAlign = "right";
+    const tick = top <= 200 ? 50 : top <= 500 ? 100 : 250;
+    for (let v = 0; v <= top; v += tick) { g.strokeStyle = "#e9dfcc"; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillStyle = "#161310"; g.fillText(v, L - 6, Y(v)); }
+    bins.forEach((v, i) => { g.fillStyle = i ? "#1f4fd8" : "#ff6b1a"; g.fillRect(X(i / 20) + 1, Y(v), (w - L - R) / 20 - 2, Y(0) - Y(v)); });
+    g.fillStyle = "#161310"; g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText(bins[0], X(0) + 2, Y(bins[0]) - 3);
+    g.strokeStyle = "#161310"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(L, Y(50)); g.lineTo(w - R, Y(50)); g.stroke(); g.setLineDash([]);
+    if (w >= 520) { g.textAlign = "right"; g.fillText("50 per bar: what no effect looks like", w - R, Y(Math.max(50, ...bins.slice(8))) - 6); }
+    g.textBaseline = "top";
+    for (const p of [0, 0.25, 0.5, 0.75, 1]) { g.textAlign = p === 0 ? "left" : p === 1 ? "right" : "center"; g.fillText(p, X(p), h - B + 6); }
+    g.textAlign = "center"; g.fillText("p-value", (L + w - R) / 2, h - 18);
+    const sig = bins[0], f = p => p < 0.001 ? "<0.001" : p.toFixed(p < 0.0995 ? 3 : 2);
+    $("t").innerHTML = (d
+      ? `The effect is real, and <b>${sig}</b> of 1,000 experiments found it. The other <b>${RUNS - sig}</b> missed it. `
+      : `There is nothing to find, and <b>${sig}</b> of 1,000 experiments still say "significant". Every one is a false alarm. `)
+      + `The first six p-values: ${ps.slice(0, 6).map(p => p <= 0.05 ? `<b>${f(p)}</b>` : f(p)).join(", ").replace(/</g, m => m)}.`.replace(/<0\.001/g, "&lt;0.001");
+    c.setAttribute("aria-label", "Histogram of 1,000 p-values. " + $("t").textContent);
+  }
+  ["d", "n"].forEach(i => $(i).addEventListener("input", draw));
+  $("go").addEventListener("click", () => { seed++; newRuns(); draw(); });
+  newRuns();
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+**Things to try**
+
+- Keep the effect at "none" and change the number of customers. The false alarms stay around 50 in 1,000. More data doesn't reduce them, because 5% is the rate you agreed to.
+- Set the effect to 3 points with 1,000 customers, like our example. The same real effect gives p-values all over the place, and about half the experiments miss it.
+- Now go to 4,000 customers. Nearly every experiment finds it. That's **statistical power**, and it's what the sample size buys you.
+
+## How to spot a p-value you shouldn't trust
+
+Most bad p-values aren't fraud. They come from small, reasonable-sounding choices made *after* seeing the data. In 2011, three psychologists [simulated four of them](https://papers.ssrn.com/abstract=1850704) on data with no effect at all:
+
+::: {style="overflow-x: auto;"}
+
+| What the researcher allows | False alarms at p < 0.05 |
+|---|---|
+| Nothing, one planned test | 5% |
+| Pick the better of two related outcomes (or their average) | 9.5% |
+| Add 10 more people per group if it isn't significant yet | 7.7% |
+| Try it with and without gender in the analysis | 11.7% |
+| Run three conditions and choose which to report | 12.6% |
+| **All four together** | **60.7%** |
+
+:::
+
+Then they used the same tricks on real people to "show" something impossible: that listening to *When I'm Sixty-Four* by the Beatles made students **a year and a half younger**. Not feel younger. *Be* younger. p = 0.040. This is called **p-hacking**, and it's easy to do by accident.
+
+::: {.callout-important icon="false"}
+## 🔍 The "should I believe this p-value?" checklist
+
+**1. Ask how many were calculated.** Metrics, segments, models, time windows. If nobody knows, treat it as an idea to test and not as a result.
+
+**2. Ask what was decided before the data came in.** The main metric, the sample size, and when to stop.
+
+**3. Find the effect and its interval.** If the report gives only a p-value, ask for them.
+
+**4. Check the unit.** Was the test run on customers or on rows? Is that the same unit that was randomised?
+
+**5. Look for a boring explanation.** Different dates, different customers, a bug in the tracking. Check that the group sizes are what you planned.
+
+**6. Ask how plausible it was.** A surprising claim needs stronger evidence than p = 0.04.
+
+**7. Be suspicious of a crowd just below 0.05.** One p = 0.048 is fine. Five in a row, all between 0.03 and 0.05, suggests that someone kept going until it worked.
+
+**8. Run it again.** Nothing beats a second experiment. That was Fisher's advice too.
+:::
+
+Here's the diagram from the top of the page in code: shuffle the labels, count, and then report the gap with its interval.
+
+```{python}
+#| echo: true
+#| code-fold: false
+import numpy as np
+
+rng = np.random.default_rng(12)
+old = np.repeat([1, 0], [100, 900])      # 100 of 1,000 paid
+new = np.repeat([1, 0], [130, 870])      # 130 of 1,000 paid
+gap = new.mean() - old.mean()
+
+# The boring world: labels don't matter, so shuffle them
+everyone = np.concatenate([old, new])
+replays = np.empty(20_000)
+for i in range(len(replays)):
+    rng.shuffle(everyone)
+    replays[i] = everyone[1000:].mean() - everyone[:1000].mean()
+
+p = np.mean(np.abs(replays) >= gap - 1e-12)   # 1e-12: rounding guard
+se = np.sqrt(old.var(ddof=1) / 1000 + new.var(ddof=1) / 1000)
+
+print(f"gap {100*gap:.1f} points, p = {p:.3f}")
+low, high = gap - 1.96 * se, gap + 1.96 * se
+print(f"95% interval: {100*low:.1f} to {100*high:.1f} points")
+```
+
+This is called a **permutation test**. It needs no bell curve and works for almost any statistic, including medians and model scores, as long as the labels really would be interchangeable if nothing were going on.
+
+## Where this leads
+
+```{mermaid}
+flowchart TB
+  CP[Conditional probability] -->|data, given<br/>no effect| P((p-value))
+  EV["Variance and<br/>standard error"] -->|how big is<br/>the noise?| P
+  P -->|which effects are<br/>still possible?| CI[Confidence intervals]
+  CI -->|is it big<br/>enough to matter?| ES["Effect size<br/>and power"]
+  ES -->|plan, test<br/>and decide| AB[A/B tests]
+  P -->|shuffle<br/>or resample| RS["Permutation tests<br/>and the bootstrap"]
+  click CP "../distributions/conditional-probability.html"
+  click EV "expectation-variance.html"
+```
+
+If the swap between P(data | no effect) and P(no effect | data) still feels slippery, [Conditional Probability](../distributions/conditional-probability.qmd) has the same trap with fraud alerts. For the noise part, see [Expectation and Variance](expectation-variance.qmd).
+
+## The papers worth your coffee
+
+Few numbers have had so much written about them. These are the ones I'd open first:
+
+- **[Statistical errors](https://sites.stat.washington.edu/peter/342/nuzzo.pdf)**, Regina Nuzzo, *Nature*, 2014. The black-and-white politics story, told for everyone. **Start here.**
+- **[The Earth Is Round (p < .05)](https://www.stat.cmu.edu/~brian/nynke/726-2007/726-402%20papers%20and%20projects/Cohen_AmerPsych_1994.pdf)**, Jacob Cohen, *American Psychologist*, 1994. The classic complaint: the test doesn't tell us what we want to know, and we want it so badly that we believe it does.
+- **[The ASA statement on p-values](https://www.stat.berkeley.edu/%7Ealdous/Real_World/ASA_statement.pdf)**, American Statistical Association, 2016. Six short principles. It opens with a joke that isn't one: we teach p = 0.05 because that's what people use, and people use it because that's what they were taught.
+- **[A guide to misinterpretations](https://pmc.ncbi.nlm.nih.gov/articles/PMC4877414/)**, Sander Greenland and colleagues, 2016. Twenty-five ways to get p-values, intervals and power wrong, with a correction for each. Keep it as a reference.
+- **[The difference between "significant" and "not significant" is not itself statistically significant](https://sites.stat.columbia.edu/gelman/research/unpublished/signif3.pdf)**, Andrew Gelman and Hal Stern, 2006. The title says it all.
+- **[False-Positive Psychology](https://papers.ssrn.com/abstract=1850704)**, Joseph Simmons, Leif Nelson and Uri Simonsohn, 2011. The Beatles paper.
+
+## Watch
+
+- [p-values: What they are and how to interpret them](https://www.youtube.com/watch?v=vemZtEM63GY) by StatQuest: the basics, slowly and clearly.
+- [Dance of the p Values](https://www.youtube.com/watch?v=5OL1RqHrZQ8) by Geoff Cumming: 11 minutes of watching p-values jump around when you repeat the same experiment.
+- [Is Most Published Research Wrong?](https://www.youtube.com/watch?v=42QuXLucH3Q) by Veritasium: p-hacking and false positives, and what they do to science.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+Take a coin from your pocket and flip it six times. Six heads.
+
+For a fair coin, the p-value is `{python} f"{p_coin:.2f}"`.
+
+Is there a 97% chance that your coin is rigged? Of course not. It's just a coin.
+
+But swap "coin" for "A/B test" and that's exactly how most of us read p = 0.03.
+
+The p-value answers: "If nothing were going on, how often would I see data at least this extreme?"
+
+It doesn't answer: "How likely is it that nothing is going on?"
+
+And it's an easy mistake to make. In a 2002 survey, 80% of the people *teaching* statistics accepted at least one false statement about it.
+
+So next time you see a p-value, ask three things:
+
+→ How big is the effect, and what's the interval?
+→ How many things did you test?
+→ Did you decide that before or after looking?
+:::

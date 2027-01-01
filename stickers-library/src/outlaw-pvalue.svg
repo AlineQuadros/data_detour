@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 540" width="470" height="540">
+<defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="12" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<!-- legs and boots -->
+<path d="M118,472 L114,504 M158,472 L164,504" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M118,498 q-42,-4 -42,28 h50 z M160,498 q42,-4 42,28 h-50 z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+<!-- the letter p: stem, then bowl -->
+<path d="M84,150 h86 v326 q0,10 -10,10 h-66 q-10,0 -10,-10 z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="8"/>
+<circle cx="222" cy="262" r="128" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M88,164 h78 v212 h-78 z" fill="#ff6b1a"/>
+<circle cx="222" cy="262" r="92" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="7"/>
+<path d="M106,300 v130" stroke="#ffb56b" stroke-width="8" fill="none"/>
+<!-- mask and eyes -->
+<path d="M132,236 q46,-26 90,-4 q44,-22 90,4 q4,44 -34,52 q-34,4 -56,-24 q-22,28 -56,24 q-38,-8 -34,-52 z" fill="#1a1a1a"/>
+<ellipse cx="178" cy="252" rx="18" ry="20" fill="#fff"/><ellipse cx="266" cy="252" rx="18" ry="20" fill="#fff"/>
+<circle cx="184" cy="254" r="9" fill="#1a1a1a"/><circle cx="272" cy="254" r="9" fill="#1a1a1a"/>
+<!-- worried little mouth and cheeks -->
+<path d="M200,318 q22,-18 44,0" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<ellipse cx="164" cy="308" rx="13" ry="8" fill="#ffb56b"/><ellipse cx="280" cy="308" rx="13" ry="8" fill="#ffb56b"/>
+<!-- hat -->
+<path d="M112,112 C116,34 150,14 190,34 C206,42 222,42 238,32 C276,12 310,42 314,112 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M112,96 q100,26 202,0 l6,46 q-107,14 -214,0 z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<path d="M36,112 q24,30 88,30 h180 q64,0 88,-30 q10,50 -60,58 q-118,14 -236,0 q-70,-8 -60,-58 z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M146,58 q10,-14 26,-14" stroke="#5d86f0" stroke-width="7" fill="none"/>
+<!-- arms up: "it wasn't me" -->
+<path d="M84,350 C40,346 22,310 28,262" stroke="#1a1a1a" stroke-width="8" fill="none"/><circle cx="28" cy="254" r="14" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+<path d="M320,346 C366,360 394,340 402,312" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M404,330 v-60" stroke="#1a1a1a" stroke-width="8"/>
+<g transform="rotate(5 404 232)"><rect x="352" y="196" width="104" height="70" rx="10" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="7"/>
+<text x="404" y="243" font-family="Anton,Impact,sans-serif" font-size="36" font-weight="800" text-anchor="middle" fill="#1a1a1a">0.04</text></g>
+<circle cx="403" cy="314" r="14" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+</g></svg>

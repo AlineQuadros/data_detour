@@ -58,6 +58,10 @@ website:
           contents:
             - text: "No. 9 · Expectation and variance"
               href: statistics/expectation-variance.qmd
+        - section: "Testing and experiments"
+          contents:
+            - text: "No. 12 · The infamous p-value"
+              href: statistics/p-value.qmd
     - title: "Model Detours"
       contents:
         - text: "All model detours"
