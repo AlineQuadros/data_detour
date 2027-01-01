@@ -1,0 +1,541 @@
+---
+title: "Detour No. 11: Descriptive vs Inferential Statistics"
+subtitle: "Are you describing the spoon, or making a claim about the whole pot?"
+description: "Descriptive vs inferential statistics: one number, two jobs. When you need an interval, why a huge sample can still be wrong, how to split exploring from confirming, and the traps."
+image: stickers/soup-inference.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+
+# A company with 50,000 customers, 60% of them happy
+N, p = 50_000, 0.60
+def moe(ph, n, N=None): return 1.96 * np.sqrt(ph * (1 - ph) / n * (1 if N is None else (N - n) / (N - 1)))
+
+# Survey 1: 400 customers picked at random
+n1, yes1 = 400, 248
+p1 = yes1 / n1; m1 = moe(p1, n1); lo1, hi1 = p1 - m1, p1 + m1
+
+# Survey 2: a pop-up that 10,000 people answer, and happy customers are twice as likely to
+n2, k = 10_000, 2
+p2 = k * p / (k * p + (1 - p)); m2 = moe(p2, n2); bias = p2 - p
+n_eff = p * (1 - p) / bias**2          # random sample with the same typical error
+assert lo1 < p < hi1 and np.isclose(p2, 0.75)
+
+# Accuracy on a small test set
+acc, n_test = 0.90, 200; m_acc = moe(acc, n_test)
+
+# Tanks: a made-up sample of serial numbers
+tanks = np.array([19, 40, 42, 60]); kt, mx = len(tanks), int(tanks.max()); est = mx + mx / kt - 1
+
+# Exploring and confirming on the same data: 20 identical cities, 200 answers each
+C, nc = 20, 200
+rng = np.random.default_rng(11)
+def z_best(x, best):
+    """z statistic: the chosen city against the other 19 together"""
+    r = np.arange(len(x)); a = x[r, best] / nc; b = (x.sum(1) - x[r, best]) / (nc * (C - 1)); q = x.sum(1) / (nc * C)
+    return (a - b) / np.sqrt(q * (1 - q) * (1 / nc + 1 / (nc * (C - 1))))
+S = 50_000
+first, second = rng.binomial(nc, p, (S, C)), rng.binomial(nc, p, (S, C))
+best = first.argmax(1)
+same_data, fresh_data = (z_best(first, best) > 1.96).mean(), (z_best(second, best) > 1.96).mean()
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+DUO = 'style="grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))"'
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Statistics Detours · Detour No. 11</div>
+      <div class="ig-name ig-name-long">The spoon<br>and the pot</div>
+      <div class="ig-tag">Describe or infer?</div>
+      <p class="ig-q">You tasted one spoonful. What are you allowed to say about the soup?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/soup-inference.png" alt="Cartoon soup pot with a friendly face, holding up a spoonful that has the same mix of orange and blue pieces as the pot">
+  </div>
+  <div class="ig-grid" {DUO}>
+    <div class="ig-card">
+      <div class="ig-h">Descriptive</div>
+      <div class="ig-knobs" style="font-size:2rem">"This spoon is salty."</div>
+      <p><b>About the data you have.</b> Averages, medians, percentages, spreads, charts. Nothing to guess: you looked.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">Inferential</div>
+      <div class="ig-knobs" style="font-size:2rem;color:#fff">"The soup is salty."</div>
+      <p><b>About what you didn't see.</b> Estimates, standard errors, intervals, tests. Always a guess, so it comes with its uncertainty.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Same number, two jobs</div>
+      <p>"{pct(p1)} are happy" can describe {n1} answers or estimate {N:,} customers. The arithmetic is identical. <b>The claim is not.</b></p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Stir first</div>
+      <p>A spoonful speaks for the pot only if the pot was stirred. In data, stirring is called <b>random sampling</b>. A bigger spoon doesn't replace it.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+"**`{python} pct(p1)` of the `{python} n1` customers we asked** are happy." That's a fact.
+"**`{python} pct(p1)` of our customers** are happy." That's a bet.
+The number didn't change. One sentence is descriptive statistics, the other is inferential.
+:::
+
+## The intuition
+
+> **Descriptive statistics summarize the data you have. Inferential statistics use that data to say something about what you don't have, and how sure you are.**
+
+Think of a cook. They taste one spoonful and say "this needs salt". They aren't talking about the spoonful, which is already gone. They're talking about the pot.
+
+- The **pot** is the **population**: everyone or everything you want to talk about.
+- The **spoonful** is the **sample**: the part you looked at.
+- Saying what's in the spoon is **description**.
+- Saying what's in the pot is **inference**.
+
+And here's the part I find most useful: how much you need to taste barely depends on the size of the pot. One spoonful is enough for a small pan and for a huge one, as long as the soup was **stirred**. If all the salt sits at the bottom, a bigger spoon won't help you.
+
+So the difference isn't in the formula. It's in **who your sentence is about**:
+
+```{mermaid}
+flowchart TB
+  A[You have a number] --> Q{Who is your<br/>sentence about?}
+  Q -->|only the data<br/>I have| D["Descriptive:<br/>report it, and say<br/>what it covers"]
+  Q -->|people, days or cases<br/>I didn't see| S{Could any of them<br/>have ended up<br/>in my data?}
+  S -->|yes, more or less<br/>at random| I["Inferential:<br/>add an interval<br/>or a test"]
+  S -->|no, some were<br/>much less likely to| B{Do I know who<br/>is missing?}
+  B -->|yes| W["Reweight,<br/>then infer"]
+  B -->|no| X["Only describe,<br/>or collect<br/>better data"]
+```
+
+### The two side by side
+
+::: {style="overflow-x: auto;"}
+
+| | Descriptive | Inferential |
+|---|---|---|
+| **The question** | What does this data look like? | What does it tell me about the rest? |
+| **The sentence** | "In this sample…" | "In the population, we estimate…" |
+| **Tools** | mean, median, percentages, SD, quantiles, correlation, charts | standard errors, confidence intervals, p-values, Bayesian posteriors |
+| **Uncertainty** | none about the data itself | always, and you have to report it |
+| **More data** | describes more cases | narrows the interval, if the sampling is fair |
+| **How it goes wrong** | a summary that hides the shape | a sample that doesn't look like the population |
+
+:::
+
+You've seen this line before. On the map in [Detour No. 9](expectation-variance.qmd), the mean and the standard deviation describe the data. The standard error and the confidence interval sit on the inferential side, because they're about how far your average could be from the true one.
+
+## On the job
+
+- **Dashboards are descriptive.** "We had 12,400 orders yesterday" is a count of everything that happened. It needs no confidence interval. "Orders are trending up" is a claim about what continues, and that one does.
+- **A/B tests are inferential.** You don't really care about the users who were in the test. You care about everyone who will get the feature next.
+- **Model evaluation is both.** Accuracy on the training set describes rows the model has already seen. Accuracy on a test set estimates how it will do on new ones, so it has an interval: `{python} pct(acc)` on `{python} n_test` test rows means `{python} pct(acc)` ± `{python} f"{100*m_acc:.0f}"` points.
+- **Surveys are inferential, and hard.** You rarely want to know what the people who answered think. You want to know what everyone thinks.
+- **Exploring a new dataset is descriptive, and it comes first.** The histogram, the missing values and the odd duplicates should be known before any test is run.
+
+{{< include _in-the-wild/descriptive-inferential.md >}}
+
+::: {.callout-warning}
+## What happens if you mix them up?
+
+::: {style="overflow-x: auto;"}
+
+| Mistake | What goes wrong |
+|---|---|
+| **Describing, but sounding like inference** | "Customers in Porto are the happiest" came from 15 answers. The team flies to Porto to find out why. There may be nothing to find. |
+| **Inferring from whoever showed up** | A pop-up says `{python} pct(p2)` of customers are happy. The truth is `{python} pct(p)`. See [the numbers below](#the-bigger-spoon-that-knew-less). |
+| **Testing when you have everyone** | You compare this year's total revenue with last year's and ask for a p-value. If the question is "which was higher?", just subtract. |
+| **Describing when a decision needs inference** | "Version B converted better, ship it." Better in this sample. You skipped the question of whether it will be better next month. |
+| **Exploring and confirming on the same data** | You find the best of 20 segments, then test that same segment on the same rows. It looks significant far too often. See [the check below](#how-to-check-if-your-number-can-travel). |
+
+:::
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"Descriptive is basic, inferential is advanced."** They answer different questions. A careful description of the right data beats a fancy test on the wrong data.
+- **"Descriptive statistics can't mislead, they're just facts."** They can hide almost everything. The [Datasaurus Dozen](https://www.research.autodesk.com/publications/same-stats-different-graphs/) is a set of scatter plots with the same means, standard deviations and correlation to two decimals. The original they were built to match looks like a dinosaur.
+- **"We have millions of rows, so we don't need inference."** Big samples make *random* error tiny. They do nothing about *who* is in the sample.
+- **"A confidence interval covers all the ways I could be wrong."** The usual formula covers only the luck of the draw. It doesn't know about people who never answered, broken tracking, or a question that was badly asked.
+- **"A mean is descriptive and a p-value is inferential, so I can tell from the formula."** Only half true. A mean can do either job. You need to read the sentence around it.
+
+**Beginner mistakes**
+
+- **Not naming the population.** "62% are happy." Of whom? All customers, active customers, customers who open emails? If you can't name the pot, you can't say anything about it.
+- **Dropping the n and the ± on the way to the slide.** The estimate travels, its uncertainty gets left behind, and three meetings later it's a fact.
+- **Treating the training score as a promise.** It describes the past. Only data the model hasn't seen tells you about the future.
+- **Using the wrong denominator for the job.** To describe the spread of exactly these values, divide by n. To estimate the spread of the population, divide by n − 1. NumPy does the first by default, pandas the second.
+
+### But I have all the data!
+
+It happens a lot in tech: you have every payment, every click, every user. Do you still need inference? It depends on the question.
+
+- **"How much did customers spend in March?"** You have every March payment. Add them up. That's description, and a confidence interval would be strange.
+- **"Did the new checkout make people spend more?"** You have every payment, but not the March that would have happened *without* the new checkout. That's inference.
+- **"What will they spend in April?"** April isn't in your table. Also inference.
+
+**All the rows about the past are still only a sample if your question is about the future, or about a cause.**
+
+## The story behind it
+
+During the Second World War, the Allies wanted to know how many tanks Germany was building. Spies and intelligence reports suggested a frightening number: about 1,000 a month in June 1940.
+
+Statisticians tried something else. Captured tanks carried **serial numbers**, and the factories had numbered their parts in order. So every captured tank said a little about all the tanks nobody had captured.
+
+Imagine you capture four, numbered `{python} ", ".join(str(int(t)) for t in tanks[:-1])` and `{python} mx`.
+
+- **Descriptive:** the highest number I've seen is `{python} mx`. True, and not very useful.
+- **Inferential:** there are probably about **`{python} f"{est:.0f}"`** tanks. The highest number in a small sample is almost always a bit below the real total, so add the average gap between the numbers you saw.
+
+After the war, the two methods could be checked against German records:
+
+::: {style="overflow-x: auto;"}
+
+| Tanks per month | Intelligence | Serial numbers | German records |
+|---|---|---|---|
+| June 1940 | 1,000 | **169** | 122 |
+| June 1941 | about 1,550 | **244** | 271 |
+| August 1942 | about 1,550 | **327** | 342 |
+
+:::
+
+Richard Ruggles and Henry Brodie, who told the story in [a 1947 paper](https://doi.org/10.1080/01621459.1947.10501915), worked with messier data than my four tanks: serial numbers came in blocks with gaps, and they used gearboxes and even the molds of the wheels. It didn't always work. Where too few markings had been collected, as with assault guns, their estimates were far too low.
+
+But the idea holds. **A few captured tanks, and a good argument about how they got into the sample, beat a pile of reports.**
+
+### The bigger spoon that knew less
+
+The same lesson, back in the office. A company has `{python} f"{N:,}"` customers, and **`{python} pct(p)`** of them are happy. Nobody knows that number, so two teams go and find out.
+
+::: {style="overflow-x: auto;"}
+
+| | Team Random | Team Pop-up |
+|---|---|---|
+| **How** | picks `{python} n1` customers at random, and all of them answer | shows a pop-up to everyone, and `{python} f"{n2:,}"` answer |
+| **Who answers** | anyone, equally likely | happy customers are twice as likely to |
+| **Result** | `{python} pct(p1)` happy | `{python} pct(p2)` happy |
+| **Margin of error** | ± `{python} f"{100*m1:.0f}"` points | ± `{python} f"{100*m2:.1f}"` points |
+| **The interval** | `{python} pct(lo1)` to `{python} pct(hi1)`, contains the truth | `{python} pct(p2-m2)` to `{python} pct(p2+m2)`, misses it completely |
+
+:::
+
+Team Pop-up has 25 times more data, a much smaller margin of error, and the wrong answer. Its description is perfect: `{python} pct(p2)` of the people who answered *are* happy. The inference fails, because the spoon only reached one side of the pot.
+
+How bad is it? A random sample of just **`{python} f"{n_eff:.0f}"` people** would typically be off by as much as those `{python} f"{n2:,}"` answers.
+
+## The math
+
+**A statistic** is anything you can compute from the sample. For n answers, coded 1 for happy and 0 for not:
+
+$$
+\hat{p} = \frac{1}{n}\sum_{i=1}^{n} x_i
+$$
+
+::: {.eq-say}
+"p-hat" is the share of happy people in the sample. As a description, you can stop here.
+:::
+
+**A parameter** is the same quantity for the whole population: p, without the hat. You almost never see it. Inference is the step from the one with the hat to the one without, and it needs to know how much p-hat would move if you drew another sample:
+
+$$
+\operatorname{SE}(\hat{p}) = \sqrt{\frac{\hat{p}\,(1-\hat{p})}{n}}
+$$
+
+::: {.eq-say}
+The standard error of a percentage. It's the same σ/√n as in Detour No. 9, because the standard deviation of a yes-or-no variable is the square root of p times one minus p.
+:::
+
+An approximate 95% interval is $\hat{p} \pm 1.96\,\operatorname{SE}$. For Team Random: `{python} f"{p1:.2f} ± 1.96 × √({p1:.2f} × {1-p1:.2f} / {n1}) = {p1:.2f} ± {m1:.3f}"`. (For small samples, or percentages close to 0 or 100, use the Wilson interval from the [Binomial detour](../distributions/binomial.qmd).)
+
+**Where inference turns into description.** The formula above assumes the pot is endless. When you sample a real share of a population of size N, without asking anyone twice, the standard error shrinks a bit more:
+
+$$
+\operatorname{SE}(\hat{p}) = \sqrt{\frac{p\,(1-p)}{n}} \times \sqrt{\frac{N-n}{N-1}}
+$$
+
+::: {.eq-say}
+The usual standard error, times a correction for how much of the population is still unseen. This is the exact version, so it uses the true p.
+:::
+
+Look at what happens at the two ends. If n is tiny compared with N, the correction is almost 1 and the size of the pot doesn't matter. If n = N, it's **zero**: you ate the whole soup, nothing is left to infer, and you're back to pure description.
+
+**Two ways to be wrong.** The typical squared error of an estimate has two parts:
+
+$$
+E\big[(\hat{p} - p)^2\big] = \underbrace{\text{bias}^2}_{\text{wrong people}} + \underbrace{\operatorname{SE}^2}_{\text{bad luck}}
+$$
+
+::: {.eq-say}
+The average squared miss is the systematic error squared, plus the random error squared. More data of the same kind shrinks the second part only.
+:::
+
+For Team Pop-up, the bias is `{python} f"{p2:.2f} − {p:.2f} = {bias:.2f}"`. The margin of error knows nothing about it.
+
+::: {.callout-note collapse="true"}
+## Where does "a random sample of 11" come from?
+Ask which random sample would have the same typical error as the biased survey. Ignore the tiny random part of the pop-up and set the squared errors equal:
+
+$$
+\frac{p\,(1-p)}{n_{\text{eff}}} = \text{bias}^2
+$$
+
+So n_eff = `{python} f"{p:.2f} × {1-p:.2f} / {bias:.2f}² = {n_eff:.1f}"`. This is called the **effective sample size**. It's the same kind of calculation behind the "250,000 answers are worth 10" in the vaccine study.
+:::
+
+::: {.callout-note collapse="true"}
+## Why does the tank formula work?
+With k tanks drawn at random from N, numbered 1 to N, the highest number m has the average
+
+$$
+E[m] = \frac{k\,(N+1)}{k+1}
+$$
+
+For k = 4, the highest number lands on average about four fifths of the way up. Solve for N and you get the estimate
+
+$$
+\hat{N} = m + \frac{m}{k} - 1
+$$
+
+For our four tanks: `{python} f"{mx} + {mx}/{kt} − 1 = {est:.0f}"`. On average over many samples, it's exactly right, which makes it **unbiased**. The plain maximum never is, unless you captured every tank.
+:::
+
+## Play with it
+
+Here are 2,000 customers, one dot each. Exactly 60% are happy. Every time you run the survey, some of them answer, and you only get to see those. Below the dots, 40 teams run the same survey and each draws its 95% interval. The dashed line is the truth.
+
+```{=html}
+<div class="cp-play">
+  <div class="cp-controls">
+    <label>People who answer <output id="di-no"></output><input type="range" id="di-n" min="0" max="8" step="1" value="3"></label>
+    <label>Happy customers are <output id="di-ko"></output><input type="range" id="di-k" min="1" max="4" step="0.5" value="1"></label>
+  </div>
+  <button type="button" class="ev-go" id="di-go">Run the survey again</button>
+  <canvas id="di-c" role="img" style="display:block;width:100%"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-hit"></i>answered, happy</span>
+    <span><i class="cp-key cp-false"></i>answered, unhappy</span>
+    <span><i class="cp-key cp-ok"></i>didn't answer</span>
+  </div>
+  <canvas id="di-i" role="img" style="display:block;width:100%;margin-top:14px"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-false"></i>interval contains the truth</span>
+    <span><i class="cp-key cp-hit"></i>interval misses it</span>
+  </div>
+  <p class="cp-read" id="di-t" aria-live="polite"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("di-" + id);
+  const N = 2000, HAPPY = 1200, TRUTH = HAPPY / N, TEAMS = 40, sizes = [20, 50, 100, 200, 400, 800, 1200, 1600, 2000];
+  let seed = 16, u, happy;
+  const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // fixed places for the happy customers, so only the sample changes
+  { const r = rng(3), o = [...Array(N).keys()]; for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } happy = new Uint8Array(N); o.slice(0, HAPPY).forEach(i => happy[i] = 1); }
+  function newDraws() { const r = rng(Math.imul(seed, 2654435761)); u = Array.from({ length: TEAMS }, () => Float64Array.from({ length: N }, () => -Math.log(1 - r()))); }
+  // weighted sample without replacement: everyone gets a random waiting time, shorter if they are keen; take the first n
+  function survey(t, n, k) {
+    const key = u[t].map((v, i) => happy[i] ? v / k : v), who = [...Array(N).keys()].sort((a, b) => key[a] - key[b]).slice(0, n);
+    const p = who.reduce((s, i) => s + happy[i], 0) / n, m = 1.96 * Math.sqrt(p * (1 - p) / (n - 1) * (1 - n / N));
+    return { who, p, m, ok: Math.abs(p - TRUTH) <= m + 1e-9 };
+  }
+  function canvas(c, h) { const w = c.clientWidth, d = window.devicePixelRatio || 1; c.style.height = h + "px"; c.width = w * d; c.height = h * d; const g = c.getContext("2d"); g.scale(d, d); return [g, w]; }
+  const pc = x => (100 * x).toFixed(0) + "%";
+  function draw() {
+    const n = sizes[+$("n").value], k = +$("k").value, all = u.map((_, t) => survey(t, n, k)), me = all[0];
+    $("no").textContent = n === N ? "2,000 (everyone)" : n.toLocaleString("en-GB");
+    $("ko").textContent = k === 1 ? "just as likely to answer" : k + " times as likely to answer";
+    const cw = $("c").clientWidth, cols = cw < 520 ? 50 : 80, cell = cw / cols, [g] = canvas($("c"), Math.ceil(N / cols * cell));
+    const inS = new Uint8Array(N); me.who.forEach(i => inS[i] = 1);
+    for (let i = 0; i < N; i++) { g.fillStyle = !inS[i] ? "#dccdb3" : happy[i] ? "#ff6b1a" : "#1f4fd8"; g.beginPath(); g.arc((i % cols + .5) * cell, (Math.floor(i / cols) + .5) * cell, cell * (inS[i] ? .44 : .26), 0, 7); g.fill(); }
+    const H = 210, [q, w] = canvas($("i"), H), L = 44, B = 10, T = 10, Y = v => T + (1 - (v - .2) / .8) * (H - T - B), step = (w - L - 6) / TEAMS;
+    q.font = "700 13px Nunito, sans-serif"; q.textAlign = "right"; q.textBaseline = "middle";
+    for (const v of [.2, .4, .6, .8, 1]) { q.strokeStyle = "#e9dfcc"; q.lineWidth = 1; q.beginPath(); q.moveTo(L, Y(v)); q.lineTo(w, Y(v)); q.stroke(); q.fillStyle = "#161310"; q.fillText(pc(v), L - 6, Y(v)); }
+    q.strokeStyle = "#161310"; q.lineWidth = 2; q.setLineDash([6, 5]); q.beginPath(); q.moveTo(L, Y(TRUTH)); q.lineTo(w, Y(TRUTH)); q.stroke(); q.setLineDash([]);
+    all.forEach((s, t) => { const x = L + (t + .5) * step; q.strokeStyle = q.fillStyle = s.ok ? "#1f4fd8" : "#ff6b1a"; q.lineWidth = Math.min(4, step * .45); q.beginPath(); q.moveTo(x, Y(Math.min(1, s.p + s.m))); q.lineTo(x, Y(Math.max(.2, s.p - s.m))); q.stroke(); q.beginPath(); q.arc(x, Y(s.p), Math.min(4, step * .42), 0, 7); q.fill(); });
+    const hit = all.filter(s => s.ok).length;
+    $("t").innerHTML = n === N
+      ? `You asked <b>everyone</b>. <b>${pc(me.p)}</b> are happy, with no margin of error. Nothing is left to infer, so this is pure description.`
+      : `<b>Describe:</b> ${pc(me.p)} of the ${n.toLocaleString("en-GB")} people who answered are happy. <b>Infer:</b> ${pc(me.p)} ± ${(100 * me.m).toFixed(1)} points of all 2,000. The truth is 60%. <b>${hit} of the 40</b> teams caught it.`;
+    $("c").setAttribute("aria-label", "2,000 customers as dots. " + $("t").textContent);
+    $("i").setAttribute("aria-label", `Forty 95% intervals against a true value of 60%. ${hit} contain it.`);
+  }
+  ["n", "k"].forEach(i => $(i).addEventListener("input", draw));
+  $("go").addEventListener("click", () => { seed++; newDraws(); draw(); });
+  newDraws();
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+**Things to try**
+
+- Leave everyone equally likely to answer and run the survey a few times. About 95% of the teams catch the truth, so expect a couple of misses among the 40.
+- Make happy customers twice as likely to answer, then add more people. At 20 answers, many teams still catch the truth, because their intervals are wide. At 800, nobody does. **More data made them confidently wrong.**
+- Now push the sample to everyone. The bias disappears and so does the interval. That's a census.
+
+## How to check if your number can travel
+
+A description stays where it was made. Before you let a number travel to other people, other months or other cities, check two things: that the sample was fair, and that you didn't **pick the number because it looked good**.
+
+The second one is easy to miss. Say you survey `{python} nc` customers in each of `{python} C` cities, and in truth every city is exactly the same: `{python} pct(p)` happy. You look at the results, pick the best city, and check whether it's better than the rest.
+
+```{python}
+#| label: fig-cities
+#| fig-cap: "20 identical cities, surveyed twice. The winner of the first round falls back in the second, because there was nothing special about it."
+#| fig-alt: "Slope chart of 20 cities' share of happy customers in two survey rounds. The best city in the first round drops towards 60 percent in the second."
+r = np.random.default_rng(4)
+a, b = r.binomial(nc, p, C) / nc, r.binomial(nc, p, C) / nc
+w = a.argmax()
+fig, ax = plt.subplots(figsize=(8, 4.4))
+fig.patch.set_facecolor("#fffdf8"); ax.set_facecolor("#fffdf8")
+for i in range(C):
+    if i != w: ax.plot([0, 1], [a[i], b[i]], "-o", color="#1f4fd8", alpha=.3, lw=1.5, ms=5)
+ax.plot([0, 1], [a[w], b[w]], "-o", color="#ff6b1a", mec="#161310", lw=4, ms=10)
+ax.axhline(p, color="#161310", lw=1.5, ls="--")
+ax.text(-.05, a[w], f"The winner: {pct(a[w])}", ha="right", va="center", weight="bold")
+ax.text(1.05, b[w], f"Same city: {pct(b[w])}", ha="left", va="center", weight="bold")
+ax.text(-.6, p + .002, "True value, every city", ha="left", va="bottom")
+ax.set_xlim(-.62, 1.5); ax.set_xticks([0, 1], ["First survey\n(explore)", "Second survey\n(confirm)"])
+ax.yaxis.set_major_formatter(lambda v, _: pct(v)); ax.set_ylabel("Happy customers in the sample")
+ax.spines[["top", "right"]].set_visible(False)
+plt.show()
+```
+
+I simulated this `{python} f"{S:,}"` times. Tested on the **same** answers that made it the winner, the best city came out "significantly better than the rest" **`{python} pct(same_data)`** of the time. Tested on **fresh** answers, it happened `{python} pct(fresh_data, 1)` of the time, which is what the test promises when nothing is going on.
+
+"This city had the highest score in our survey" is a true description. "People in this city are happier" is an inference, and the data that gave you the idea can't also be the judge.
+
+::: {.callout-important icon="false"}
+## 🔍 The "can this number travel?" checklist
+
+**1. Finish the sentence.** "…of *whom*, *when*?" If the answer is exactly the rows you have, describe and stop.
+
+**2. Name the pot.** Write down the population in one line: all customers, active customers in Portugal, next month's visitors.
+
+**3. Ask who couldn't get into the sample.** People who don't open emails, users on the old app, rejected applicants, customers who already left.
+
+**4. Compare the sample with what you know.** Put age, country, tenure or plan next to the full customer table. If they differ, reweight, and say so.
+
+**5. Ask when you chose the question.** Before seeing this data: go ahead and test. After: treat it as a hypothesis and confirm it on data you haven't looked at.
+
+**6. Attach the uncertainty.** An interval, and next to it the one thing the interval doesn't cover.
+
+**7. Write the sentence to match.** "Among the people who answered" and "among our customers" are different claims. Pick the one you can defend.
+:::
+
+Checks 4 and 5 in code. First, the pop-up survey, where longer-standing customers are happier and also more likely to answer. Reweighting to the real customer mix pulls the estimate back:
+
+```{python}
+#| echo: true
+#| code-fold: false
+rng = np.random.default_rng(5)
+customers = pd.DataFrame({"tenure": rng.choice(["new", "old"], 50_000, p=[0.6, 0.4])})
+old = customers["tenure"] == "old"
+customers["happy"] = rng.random(50_000) < np.where(old, 0.80, 0.45)
+customers["answered"] = rng.random(50_000) < np.where(old, 0.30, 0.10)
+
+sample = customers[customers["answered"]]
+mix = customers["tenure"].value_counts(normalize=True)   # known for everyone
+by_group = sample.groupby("tenure")["happy"].mean()      # known for the sample
+
+print(f"{len(sample):,} answers")
+print(f"raw share of happy people:  {sample['happy'].mean():.1%}")
+print(f"reweighted to the real mix: {(by_group * mix).sum():.1%}")
+print(f"the truth:                  {customers['happy'].mean():.1%}")
+```
+
+This works because, *within* each group, the people who answered are like those who didn't. If happy customers answer more even within a group, reweighting can't fix it, and nothing in the sample will warn you.
+
+Second, explore on one half and confirm on the other. This is one run, and the percentages above tell you how often each half fools you:
+
+```{python}
+#| echo: true
+#| code-fold: false
+from statsmodels.stats.proportion import proportions_ztest
+
+rng = np.random.default_rng(5)
+survey = pd.DataFrame({
+    "city": np.repeat([f"city {i}" for i in range(1, 21)], 400),
+    "happy": rng.random(8_000) < 0.60,            # every city is the same
+}).sample(frac=1, random_state=5)
+explore, confirm = survey.iloc[:4_000], survey.iloc[4_000:]
+
+best = explore.groupby("city")["happy"].mean().idxmax()
+
+for name, half in [("explore", explore), ("confirm", confirm)]:
+    is_best = half["city"] == best
+    a, b = half.loc[is_best, "happy"], half.loc[~is_best, "happy"]
+    _, p_value = proportions_ztest([a.sum(), b.sum()], [len(a), len(b)])
+    print(f"{name}: {best} {a.mean():.0%}, the rest {b.mean():.0%}, p = {p_value:.3f}")
+```
+
+If that looks like a train and test split, it's because it is one. Machine learning holds data back for exactly this reason.
+
+## Where this leads
+
+Describing and inferring are two of the questions you can ask of a dataset. Jeff Leek and Roger Peng mapped out six in [What is the question?](https://fish549.github.io/website/references/Leek_Peng_2015_what_is_the_Q.pdf) (Science, 2015), and argue that mistaking one for another is a common way for an analysis to go wrong. Here's my version of their flowchart, with our customers in it:
+
+```{mermaid}
+flowchart TB
+  Q1{Only<br/>summarizing<br/>this data?} -->|yes| D["Descriptive:<br/>62% of the people<br/>we asked are happy"]
+  Q1 -->|no| Q2{Checking if<br/>it holds beyond<br/>this data?}
+  Q2 -->|yes| Q3{Is it about<br/>one person?}
+  Q2 -->|no, looking<br/>for ideas| E["Exploratory:<br/>long-time customers<br/>seem happier"]
+  Q3 -->|yes| P["Predictive:<br/>this customer will<br/>probably leave"]
+  Q3 -->|no| Q4{Is it about<br/>what happens if<br/>I change<br/>something?}
+  Q4 -->|yes| Q5{On average,<br/>or exactly how,<br/>every time?}
+  Q4 -->|no| I["Inferential:<br/>they are happier,<br/>by 30 to 40 points"]
+  Q5 -->|on average| C["Causal:<br/>faster support<br/>makes customers<br/>happier"]
+  Q5 -->|exactly| M["Mechanistic:<br/>mostly physics<br/>and engineering"]
+```
+
+Many arguments about an analysis are really about someone using an answer from one box as if it came from another.
+
+Next on the Statistics trail: why averages from a fair sample follow a bell curve (the Central Limit Theorem), and what a confidence interval really promises.
+
+## Watch and read
+
+- [What Is Statistics: Crash Course Statistics #1](https://www.youtube.com/watch?v=sxQaBpKfDRk): descriptive and inferential statistics in one friendly episode, with a barrel of taffy instead of soup.
+- [Population and Estimated Parameters, Clearly Explained!!!](https://www.youtube.com/watch?v=vikkiwjQqfU) by StatQuest: what the "hat" in p-hat stands for, and why more data makes you more confident.
+- [The Clever Way to Count Tanks](https://www.youtube.com/watch?v=WLCwMRJBhuI) by Numberphile: James Grime plays the tank problem with numbered items, live.
+- [The Secret Sauce in Opinion Polling Can Also Be a Source of Spoilage](https://www.scientificamerican.com/article/the-secret-sauce-in-opinion-polling-can-also-be-a-source-of-spoilage/) by Xiao-Li Meng: soup, stirring, and how 2.3 million answers about the 2016 US election were worth about 400.
+- [What is the question?](https://fish549.github.io/website/references/Leek_Peng_2015_what_is_the_Q.pdf) by Jeff Leek and Roger Peng: a very short read, and the flowchart is worth printing.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+"62% of our customers are happy."
+
+No. 62% of the 400 customers you *asked* are happy.
+
+The first sentence is a bet. The second is a fact. Same number, different statistics: one is inferential, the other is descriptive.
+
+Does it matter? Two teams survey the same 50,000 customers, of whom 60% are happy:
+
+→ Team Random asks 400 people picked at random: 62% ± 5 points\
+→ Team Pop-up gets 10,000 answers, but happy people answer twice as often: 75% ± 1 point
+
+The second survey is 25 times bigger, looks five times more precise, and is wrong.
+
+A spoonful is enough to judge a pot of soup, if you stirred it. A bigger spoon doesn't help if you didn't.
+
+Before you share a number, finish the sentence: "…of whom?"
+:::

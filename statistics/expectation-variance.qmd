@@ -492,7 +492,7 @@ flowchart TB
 
 Every distribution in the Probability Detours comes with its own mean and variance, and comparing the two tells you a lot. In a [Poisson](../distributions/poisson.qmd) they're equal. When the variance is clearly larger, you're looking at a [Negative Binomial](../distributions/negative-binomial.qmd) kind of world.
 
-Next on the Statistics trail: the Central Limit Theorem, and what a confidence interval really promises.
+Next on the Statistics trail: [descriptive vs inferential statistics](descriptive-inferential.qmd), the line that runs through the map. After that, the Central Limit Theorem, and what a confidence interval really promises.
 
 ## Watch and read
 

@@ -23,6 +23,7 @@ These detours are my way back to the tools that answer that: what a p-value actu
 | Your question | Detour |
 |---|---|
 | How much can I trust this average? Do I need the standard deviation or the standard error? | [No. 9: Expectation and Variance](expectation-variance.qmd) |
+| Is this number about my data, or about everyone? Do I need an interval? | [No. 11: Descriptive vs Inferential Statistics](descriptive-inferential.qmd) |
 
 ## Coming up
 
