@@ -1085,3 +1085,62 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Parametric vs non-parametric (Detour No. 10) ---------- */
+.pn-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.pn-full {
+  grid-column: 1 / -1;
+}
+.pn-p {
+  border-top: 12px solid $ig-orange;
+}
+.pn-n {
+  border-top: 12px solid $ig-blue;
+}
+.pn-sk {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: .6rem 0 .2rem;
+}
+.pn-blank {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.pn-truth {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pn-truth button {
+  background: #fff;
+  color: $ig-ink;
+  border: 3px solid $ig-ink;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-weight: 800;
+}
+.pn-truth button[aria-pressed="true"] {
+  background: $ig-ink;
+  color: #fffaf2;
+}
+.pn-truth button:focus-visible {
+  outline: 4px solid $ig-blue;
+  outline-offset: 3px;
+}
+#pn-c {
+  display: block;
+  width: 100%;
+}
+@media (max-width: 520px) {
+  .pn-duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

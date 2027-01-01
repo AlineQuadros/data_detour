@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" width="560" height="460">
+<defs><filter id="grain" x="-12%" y="-12%" width="124%" height="124%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="9" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<!-- tentacles: an ink stroke with a narrower blue one on top; the two raised arms hold the two kinds of model -->
+<g fill="none" stroke="#1a1a1a" stroke-width="44">
+<path d="M200,300 C140,330 92,300 96,226"/><path d="M360,300 C420,330 468,300 464,226"/>
+<path d="M214,310 C190,380 130,360 104,400"/><path d="M346,310 C370,380 430,360 456,400"/>
+<path d="M252,320 C250,380 222,396 206,420"/><path d="M308,320 C310,380 338,396 354,420"/></g>
+<g fill="none" stroke="#1f4fd8" stroke-width="30">
+<path d="M200,300 C140,330 92,300 96,226"/><path d="M360,300 C420,330 468,300 464,226"/>
+<path d="M214,310 C190,380 130,360 104,400"/><path d="M346,310 C370,380 430,360 456,400"/>
+<path d="M252,320 C250,380 222,396 206,420"/><path d="M308,320 C310,380 338,396 354,420"/></g>
+<!-- head -->
+<path d="M280,70 C372,70 410,140 400,210 C394,258 382,286 366,318 C340,344 220,344 194,318 C178,286 166,258 160,210 C150,140 188,70 280,70 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M196,150 q14,-42 54,-52" stroke="#5d86f0" stroke-width="9" fill="none"/>
+<circle cx="340" cy="118" r="8" fill="#5d86f0"/><circle cx="364" cy="150" r="6" fill="#5d86f0"/>
+<!-- face -->
+<ellipse cx="248" cy="214" rx="23" ry="29" fill="#1a1a1a"/><ellipse cx="312" cy="214" rx="23" ry="29" fill="#1a1a1a"/>
+<circle cx="257" cy="203" r="9" fill="#fff"/><circle cx="321" cy="203" r="9" fill="#fff"/>
+<path d="M222,172 q18,-14 36,-5 M302,167 q20,-9 36,5" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<path d="M254,264 q26,30 52,0 z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<ellipse cx="212" cy="254" rx="13" ry="8" fill="#ff6b1a"/><ellipse cx="348" cy="254" rx="13" ry="8" fill="#ff6b1a"/>
+<!-- left: a ruler, the shape that is fixed in advance -->
+<g transform="rotate(-24 92 160)"><rect x="70" y="36" width="44" height="220" rx="7" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="7"/>
+<path d="M73,64 h18 M73,90 h12 M73,116 h18 M73,142 h12 M73,168 h18 M73,194 h12 M73,220 h18" stroke="#1a1a1a" stroke-width="5"/></g>
+<!-- right: a bendy string, the shape the data decides -->
+<path d="M466,246 C520,206 420,176 470,142 C520,110 420,84 478,40" fill="none" stroke="#1a1a1a" stroke-width="22"/>
+<path d="M466,246 C520,206 420,176 470,142 C520,110 420,84 478,40" fill="none" stroke="#fbf1e1" stroke-width="10"/>
+<!-- arm tips curl over what they hold -->
+<path d="M74,226 q24,-20 44,2" fill="none" stroke="#1a1a1a" stroke-width="34"/><path d="M74,226 q24,-20 44,2" fill="none" stroke="#1f4fd8" stroke-width="20"/>
+<path d="M444,230 q22,-20 42,0" fill="none" stroke="#1a1a1a" stroke-width="34"/><path d="M444,230 q22,-20 42,0" fill="none" stroke="#1f4fd8" stroke-width="20"/>
+</g></svg>

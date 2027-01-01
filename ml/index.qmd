@@ -19,6 +19,7 @@ So these detours go back to the foundations: the trade-offs every model makes, w
 | Your question | Detour |
 |---|---|
 | Should my output layer use sigmoid or softmax? Can labels share the pie? | [No. 6: Sigmoid vs Softmax](sigmoid-softmax.qmd) |
+| Linear model or trees? Should I fix the shape or let the data draw it? | [No. 10: Parametric vs. Non-Parametric](../statistics/parametric-nonparametric.qmd) |
 
 ## Coming up
 
