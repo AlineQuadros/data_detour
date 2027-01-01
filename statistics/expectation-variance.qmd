@@ -1,0 +1,524 @@
+---
+title: "Detour No. 9: Expectation and Variance"
+subtitle: "How much can you trust an average?"
+description: "Expectation, variance, standard deviation and standard error on one map: intuition, why noise shrinks with the square root of n, SD vs SE, MSE vs variance, and the traps."
+image: stickers/seesaw-expectation.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+from pathlib import Path
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+def eur(x, d=0): return f"€{x:,.{d}f}"
+
+# Card payments, the same ones as in Detours No. 4 and 5: log-normal, mean 40, SD 60
+m, s = 40, 60
+s2 = np.log(1 + s**2 / m**2); sg = np.sqrt(s2); mu = np.log(m) - s2 / 2
+median_l = np.exp(mu); below_mean = stats.norm.cdf(sg / 2)
+def se(n): return s / np.sqrt(n)
+n_for_1 = int(np.ceil((1.96 * s / 1) ** 2))
+
+# Walk the map: five payments and a model's predictions
+y = np.array([10, 20, 30, 40, 100]); yhat = np.array([15, 25, 25, 50, 80]); k = len(y)
+ybar = y.mean(); ss = ((y - ybar) ** 2).sum(); var_n, var_s = ss / k, ss / (k - 1)
+sd_s = np.sqrt(var_s); se5 = sd_s / np.sqrt(k); t5 = stats.t.ppf(0.975, k - 1)
+sse = ((y - yhat) ** 2).sum(); mse = sse / k; rmse = np.sqrt(mse); r2 = 1 - mse / var_n
+assert ybar == 40 and np.isclose(r2, 1 - sse / ss)
+
+# Fraud: 0.1% chance of losing 2,000
+pf, loss = 0.001, 2000
+ev = pf * loss; sd_f = loss * np.sqrt(pf * (1 - pf))
+
+# Same mean, different risk
+sd_A = 200 * np.sqrt(0.10 * 0.90); sd_B = 2000 * np.sqrt(0.01 * 0.99)
+
+# The loan book from Detour No. 2: 1,000 loans, PD 2%, correlation 0.02, and 1,000 lost per default
+nl, pd_, rho, L = 1000, 0.02, 0.02, 1000
+el = nl * pd_ * L
+sd_ind = L * np.sqrt(nl * pd_ * (1 - pd_)); sd_cor = sd_ind * np.sqrt(1 + (nl - 1) * rho)
+
+# Does "mean ± 1.96 SE" cover the truth 95% of the time on skewed payments?
+rng = np.random.default_rng(9)
+def coverage(n, sims=20_000):
+    hit = 0
+    for _ in range(10):
+        x = rng.lognormal(mu, sg, (sims // 10, n)); e = x.std(axis=1, ddof=1) / np.sqrt(n)
+        hit += (np.abs(x.mean(axis=1) - m) <= 1.96 * e).sum()
+    return hit / sims
+cov100, cov2000 = coverage(100), coverage(2000)
+
+# 500 shops whose customers all behave the same way; only the number of payments differs
+rng = np.random.default_rng(2)
+sizes = np.round(np.exp(rng.uniform(np.log(20), np.log(5000), 500))).astype(int)
+shop = np.array([rng.lognormal(mu, sg, n).mean() for n in sizes])
+order = np.argsort(shop); small = sizes < 100
+top20, bot20 = int(small[order[-20:]].sum()), int(small[order[:20]].sum())
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+print(f'''
+{F}{{=html}}
+<div class="ig column-page">
+  <div class="ev-head">
+    <div>
+      <div class="ig-kicker">Statistics Detours · Detour No. 9</div>
+      <div class="ig-name ig-name-long">The map of descriptors</div>
+      <p class="ig-q">Start with one subtraction. Everything else is a few steps away.</p>
+    </div>
+    <img class="ig-mascot" src="stickers/seesaw-expectation.png" alt="Cartoon triangle with a friendly face balancing a seesaw: four coins sit close together on the left, one coin sits far out on the right">
+  </div>
+  <div class="ev-wide">{Path("map/map-wide.svg").read_text()}</div>
+  <div class="ev-phone">{Path("map/map-phone.svg").read_text()}</div>
+  <p class="ev-credit">Map by Aline, first drawn for a class in January 2022.</p>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+The average card payment is **€`{python} m`**. How much should you trust that number?
+If it comes from 100 payments, the true average could easily be **€`{python} f"{1.96*se(100):.0f}"` higher or lower**. With 10,000 payments, it's **€`{python} f"{1.96*se(10_000):.2f}"`**.
+Same average, same customers. Only the amount of data changed.
+:::
+
+## The intuition
+
+> **The expectation says where the values balance. The variance says how far they spread around that point. Together they tell you how much an average can be trusted.**
+
+Look at the seesaw in the picture. The five coins are payments of €10, €20, €30, €40 and €100. The seesaw balances at their average, €40. One payment far out on the right balances three on the left.
+
+- **Expectation**, E[X], is the average you'd get in the long run. It can be a value you never see. If a payment has a `{python} pct(pf, 1)` chance of costing you €`{python} f"{loss:,}"` in fraud, the expected loss is €`{python} f"{ev:.0f}"` per payment, yet no single payment ever loses €`{python} f"{ev:.0f}"`.
+- **Variance**, Var(X), is the average squared distance from that balance point. Its square root, the **standard deviation**, brings you back to euros.
+- **Standard error** is the same idea applied to the *average itself*: if you collected the data again, how far would the new average land from the true one?
+
+The map at the top shows that these are all one family. Take a difference, square it, average it, and take the square root. The reference point decides what you get: differences from the **mean** give you the variance, and differences from a **prediction** give you the error of a model.
+
+```{mermaid}
+flowchart TB
+  Q{What do you<br/>want to describe?} -->|how different the<br/>values are| SD[Standard deviation]
+  Q -->|how sure you are<br/>of an average| SE["Standard error,<br/>or a confidence interval"]
+  Q -->|how wrong<br/>a model is| RM[RMSE]
+  SD --> C{Comparing things with<br/>very different averages?}
+  C -->|yes, and they are<br/>positive amounts| CV[Coefficient of variation]
+  C -->|no| OK[SD is enough]
+```
+
+### Walk the map with five payments
+
+Here are the same five payments, plus what a model predicted for each of them:
+
+```{python}
+#| label: walk
+#| output: asis
+row = lambda *c: "| " + " | ".join(str(v) for v in c) + " |"
+sgn = lambda v: f"{v:+g}".replace("-", "−") if v else "0"
+print('::: {style="overflow-x: auto;"}\n')
+print("| Payment | €10 | €20 | €30 | €40 | €100 | Sum of squares |\n|---|---|---|---|---|---|---|")
+print(row("Minus the mean (€40)", *[sgn(v) for v in y - ybar], f"**{ss:,.0f}**"))
+print(row("Model's prediction", *[f"€{v}" for v in yhat], ""))
+print(row("Minus the prediction", *[sgn(v) for v in y - yhat], f"**{sse:,.0f}**"))
+print('\n:::\n')
+```
+
+| Step on the map | From the mean | From the prediction |
+|---|---|---|
+| Divide by n = 5 | variance = `{python} f"{var_n:,.0f}"` | MSE = `{python} f"{mse:,.0f}"` |
+| Take the square root | SD = €`{python} f"{np.sqrt(var_n):.1f}"` | RMSE = €`{python} f"{rmse:.1f}"` |
+
+Predicting the mean every time would give an MSE of `{python} f"{var_n:,.0f}"`, which is exactly the variance. The model gets `{python} f"{mse:.0f}"`, so it removed `{python} pct(1 - mse/var_n, 1)` of the squared error. That share is **R²**: 1 minus MSE over variance, with both measured on the same data and both divided by n.
+
+Now treat the five payments as a **sample** from many more and follow the top branch to the right:
+
+- Divide by n − 1 instead of n: variance = `{python} f"{var_s:,.0f}"`, SD = €`{python} f"{sd_s:.1f}"`.
+- Coefficient of variation: `{python} f"{sd_s:.1f} / {ybar:.0f} = {sd_s/ybar:.2f}"`.
+- Standard error: `{python} f"{sd_s:.1f} / √5"` = €`{python} f"{se5:.1f}"`.
+- Margin of error: 1.96 × `{python} f"{se5:.1f}"` = €`{python} f"{1.96*se5:.0f}"`. With only five values, that's too optimistic. Use the t value, `{python} f"{t5:.2f}"`, which gives €`{python} f"{t5*se5:.0f}"`.
+
+So the 95% interval is €40 ± €`{python} f"{t5*se5:.0f}"`, which reaches below zero. Payments can't be negative. Five skewed values are simply too few to say much, and the interval is telling you so.
+
+## On the job
+
+- **Pricing risk.** Expected loss is an expectation: chance of default × what you lose if it happens. It's the amount to build into the price. The spread around it is why banks also hold capital.
+- **A/B tests.** You compare two averages, and the standard error of their difference decides how long the test runs. Halve the standard deviation and you need a quarter of the users.
+- **Model evaluation.** RMSE against the standard deviation is the quickest sanity check for a regression: if they're about equal, your model is no better than guessing the mean. And an accuracy score is an average of 0s and 1s, so it has a standard error too.
+- **Ranking and dashboards.** "Top 10 shops by average basket" puts small shops at the top *and* at the bottom, just because their averages are noisier. [More on that below](#how-to-check-if-an-average-deserves-your-trust).
+- **Monitoring.** An alert at "3 standard deviations from the usual" depends on which one you use: the spread of single values, or the much narrower spread of daily averages.
+
+{{< include _in-the-wild/expectation-variance.md >}}
+
+::: {.callout-warning}
+## What happens if you pick the wrong number?
+
+::: {style="overflow-x: auto;"}
+
+| Mistake | What goes wrong |
+|---|---|
+| **Reporting the average alone** | Product A costs €200 for 10% of customers. Product B costs €2,000 for 1%. Both have an expected loss of €20. The standard deviations are €`{python} f"{sd_A:.0f}"` and €`{python} f"{sd_B:.0f}"`. The average hides which one can hurt you. |
+| **Using the SE to describe customers** | With 10,000 payments, "€40 ± €`{python} f"{se(10_000):.2f}"`" looks as if everyone spends about €40. The SD is €`{python} s`. The narrow number is about the average, not about people. |
+| **Using the SD to judge an average** | "The uplift is €2 and the SD is €60, so it's noise." With enough users, a €2 uplift can be perfectly clear. Compare it with the standard error of the difference. |
+| **Adding variances of things that move together** | Your loan book looks `{python} f"{sd_cor/sd_ind:.1f}"` times safer than it is. See [the story](#the-story-behind-it). |
+| **Counting rows instead of independent observations** | 10,000 payments from 50 customers are not 10,000 independent values. Dividing by √10,000 makes the standard error far too small. |
+
+:::
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"The expected value is what I should expect to see."** It's a long-run average. The expected roll of a die is 3.5.
+- **"The average is the typical customer."** With skewed data it's not. In our payments the average is €`{python} m`, the median is €`{python} f"{median_l:.0f}"`, and `{python} pct(below_mean)` of payments are below average. The [Log-normal detour](../distributions/lognormal.qmd) explains why.
+- **"More data makes the standard deviation smaller."** More data makes the **standard error** smaller. The standard deviation describes the payments, and collecting more of them doesn't make customers more alike. It just gives you a better estimate of the same spread.
+- **"The standard deviation is the average distance from the mean."** Close, but that's the *mean absolute deviation*. Squaring first gives big distances extra weight, so the SD is never smaller than it.
+- **"A 95% interval contains 95% of the customers."** It's about where the true average is. With plenty of data, most customers are outside it.
+- **"Twice the data, half the noise."** Twice the data cuts the noise by about 29%. Halving it takes four times the data.
+
+**Beginner mistakes**
+
+- **Writing "± 5" without saying what it is.** SD, standard error and margin of error can all hide behind the same symbol, and they can differ by a factor of hundreds.
+- **Mixing up the n's.** Dividing by n gives the variance *of these values*. Dividing by n − 1 estimates the variance of *the population they came from*. pandas uses n − 1 by default, NumPy uses n.
+- **Comparing variances in different units.** Variance is in *squared* euros. Take the square root before you show it to anyone.
+- **Using the coefficient of variation on anything.** It needs positive quantities with a true zero, such as amounts or durations. For temperatures in °C, or a profit that can be negative, it means nothing.
+- **Letting a few huge values run the show.** One €50,000 payment among 1,000 moves the average by about €50. If a handful of values decide your average, report the median too.
+
+## The story behind it
+
+For centuries, the Royal Mint in London checked its coins in a ceremony called the Trial of the Pyx. Since a single coin always varies a little, the Mint was allowed some slack. For one gold guinea the tolerance was 0.28 grains. For 100 coins weighed together it was 28 grains, 100 times as much.
+
+It sounds fair, but it's far too generous. Some coins come out heavy and others light, so in a pile of 100 most of the errors cancel. If they're independent, the spread of the total grows by **√100 = 10**, not by 100, which suggests a tolerance of 2.8 grains. In 1730 Abraham de Moivre published the math. Howard Wainer, who [tells the story](https://sites.stat.washington.edu/people/peter/498.Sp16/Equation.pdf), calls it "the most dangerous equation", because people who don't know it keep making expensive mistakes.
+
+**The cancelling is the whole secret of averages.** And it only works if the errors are free to cancel.
+
+Take the loan book from the [Binomial detour](../distributions/binomial.qmd): `{python} f"{nl:,}"` loans, each with a `{python} pct(pd_)` chance of default, and say each default costs €`{python} f"{L:,}"`.
+
+| | Expected loss | Standard deviation |
+|---|---|---|
+| Loans default independently | €`{python} f"{el:,.0f}"` | €`{python} f"{sd_ind:,.0f}"` |
+| Loans share a little bad luck (correlation `{python} rho`) | €`{python} f"{el:,.0f}"` | €`{python} f"{sd_cor:,.0f}"` |
+
+The expected loss doesn't move at all. The risk is `{python} f"{sd_cor/sd_ind:.1f}"` times larger, from a correlation so small you'd never spot it on a scatter plot. In a bad year, the losses don't cancel. They arrive together.
+
+## The math
+
+**Expectation.** Weigh every value by its probability and add up:
+
+$$
+E[X] = \sum_x x\,P(X = x)
+$$
+
+::: {.eq-say}
+The expected value of X is each possible value times the probability that X equals it, all added together. For continuous values, the sum becomes an integral.
+:::
+
+**Variance.** The expectation of the squared distance from the mean μ = E[X]:
+
+$$
+\begin{aligned}
+\operatorname{Var}(X) &= E\big[(X - \mu)^2\big] \\
+&= E[X^2] - \mu^2
+\end{aligned}
+$$
+
+::: {.eq-say}
+The variance is the average squared distance from the mean. The second line says the same thing: the average of the squares, minus the square of the average.
+:::
+
+**Standard deviation.** $\sigma = \sqrt{\operatorname{Var}(X)}$, back in the original units.
+
+For the fraud example: E[X] = `{python} f"{pf} × {loss:,} = {ev:.0f}"` and σ = `{python} f"{loss:,} × √({pf} × {1-pf})"` ≈ `{python} f"{sd_f:.0f}"`. An expected loss of €`{python} f"{ev:.0f}"` comes with a standard deviation of €`{python} f"{sd_f:.0f}"` per payment.
+
+**Estimating it from a sample:**
+
+$$
+s^2 = \frac{1}{n-1}\sum_{i=1}^{n}(y_i - \bar{y})^2
+$$
+
+::: {.eq-say}
+Add up the squared distances from the sample average, then divide by one less than the number of values.
+:::
+
+::: {.callout-note collapse="true"}
+## Why n − 1?
+You don't know the true mean, so you measure distances from the *sample* mean. But the sample mean is the point that makes the sum of squares as small as possible for these values. Measured from the true mean, the distances would be a bit larger. So the sum comes out too small, on average by exactly a factor of (n − 1)/n. Dividing by n − 1 undoes that.
+
+With 5 values, dividing by n gives a variance that is 20% too low on average. With 1,000 values, it's 0.1%, and nobody will notice.
+
+Another way to see it: the five deviations always add up to zero, so once you know four of them, the fifth is fixed. Only n − 1 of them carry information. That's what "degrees of freedom" means.
+
+One detail: $s^2$ is an unbiased estimate of the variance, but its square root is still slightly too low as an estimate of σ. It rarely matters in practice.
+:::
+
+**Adding things up:**
+
+$$
+\begin{aligned}
+E[X + Y] &= E[X] + E[Y] \\[4pt]
+\operatorname{Var}(X + Y) &= \operatorname{Var}(X) + \operatorname{Var}(Y) \\
+&\quad + 2\operatorname{Cov}(X, Y)
+\end{aligned}
+$$
+
+::: {.eq-say}
+Expectations always add, even when X and Y are linked. Variances add only when the covariance is zero.
+:::
+
+**Covariance**, $E[(X - \mu_X)(Y - \mu_Y)]$, is positive when X and Y tend to be high together, negative when one tends to be high while the other is low, and zero when there is no *linear* link. Divide it by both standard deviations and you get the **correlation**, which always lies between −1 and 1.
+
+**Scaling:** $E[aX + b] = a\,E[X] + b$, and $\operatorname{Var}(aX + b) = a^2\operatorname{Var}(X)$. Adding a constant moves everything without changing the spread. Doubling every value doubles the SD and makes the variance four times as large.
+
+**The payoff: averaging.** For n independent values, each with standard deviation σ:
+
+$$
+\operatorname{SE}(\bar{X}) = \frac{\sigma}{\sqrt{n}}
+$$
+
+::: {.eq-say}
+The standard error of the mean is the standard deviation of one value, divided by the square root of how many you averaged.
+:::
+
+::: {.callout-note collapse="true"}
+## Where does the √n come from?
+Use the two rules above. The sum of n independent values has variance nσ², because the variances add. The average is that sum times 1/n, and scaling by 1/n multiplies the variance by 1/n²:
+
+$$
+\operatorname{Var}(\bar{X}) = \frac{1}{n^2} \cdot n\sigma^2 = \frac{\sigma^2}{n}
+$$
+
+Take the square root and you have σ/√n.
+
+If every pair of values has the same positive correlation ρ, the variance of the average becomes
+
+$$
+\operatorname{Var}(\bar{X}) = \frac{\sigma^2}{n}\big(1 + (n-1)\rho\big)
+$$
+
+As n grows, this approaches ρσ², not zero. **No amount of data averages away a shock that everyone shares.**
+:::
+
+**From standard error to interval.** For large samples, an approximate 95% confidence interval for the mean is
+
+$$
+\bar{y} \pm 1.96\,\frac{s}{\sqrt{n}}
+$$
+
+::: {.eq-say}
+The average, plus or minus 1.96 standard errors. The part after the ± is the margin of error. In small samples, replace 1.96 with a t value.
+:::
+
+Turn it around to plan a study: for a margin of €1 on our payments you need (1.96 × `{python} s` / 1)² ≈ **`{python} f"{n_for_1:,}"`** payments.
+
+::: {.callout-note collapse="true"}
+## When is a sample "large"?
+It depends on the skew. Take 20,000 simulated samples of our payments and count how often the interval really contains the true average of €`{python} m`. With n = 100 it's `{python} pct(cov100)`, not 95%. With n = 2,000 it's `{python} pct(cov2000)`. Heavy skew makes 1.96 optimistic for much longer than the famous "n = 30" suggests. The interval assumes that averages follow a bell curve, and with skewed data they take a while to get there. That is the Central Limit Theorem, which gets its own detour.
+:::
+
+## Play with it
+
+Each line is someone collecting payments one by one and updating their average as they go. Every line draws from the same customers, with a true average of €40. Drag the sample size and watch where the averages end up.
+
+```{=html}
+<div class="cp-play">
+  <div class="cp-controls">
+    <label>Payments collected, n <output id="ev-no"></output><input type="range" id="ev-n" min="0" max="100" step="1" value="50"></label>
+    <label>Standard deviation of payments <output id="ev-so"></output><input type="range" id="ev-s" min="10" max="120" step="10" value="60"></label>
+  </div>
+  <button type="button" class="ev-go" id="ev-go">Draw new payments</button>
+  <canvas id="ev-c" role="img"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-hit"></i>your average so far</span>
+    <span><i class="cp-key cp-false"></i>29 other people's averages</span>
+    <span><i class="cp-key cp-ok"></i>true average ± 1.96 standard errors</span>
+  </div>
+  <p class="cp-read" id="ev-t" aria-live="polite"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("ev-" + id);
+  const MEAN = 40, MAX = 10000, PEOPLE = 30;
+  // sample sizes to remember, evenly spaced on a log scale from 1 to 10,000
+  const grid = [...new Set(Array.from({ length: 101 }, (_, i) => Math.round(10 ** (i / 25))))];
+  const sizeAt = v => Math.round(10 ** (v / 25));
+  let seed = 9, z, paths, cachedSd;
+  function drawNormals() {
+    let a = seed * 2654435761 >>> 0;
+    const u = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    z = Array.from({ length: PEOPLE }, () => {
+      const r = new Float32Array(MAX);
+      for (let i = 0; i < MAX; i += 2) { const q = Math.sqrt(-2 * Math.log(1 - u())), w = 2 * Math.PI * u(); r[i] = q * Math.cos(w); r[i + 1] = q * Math.sin(w); }
+      return r;
+    });
+    cachedSd = null;
+  }
+  function average(sd) {
+    if (sd === cachedSd) return;
+    const s2 = Math.log(1 + (sd / MEAN) ** 2), sg = Math.sqrt(s2), mu = Math.log(MEAN) - s2 / 2;
+    paths = z.map(r => { const out = []; let t = 0, g = 0; for (let i = 0; i < MAX; i++) { t += Math.exp(mu + sg * r[i]); if (i + 1 === grid[g]) { out.push(t / (i + 1)); g++; } } return out; });
+    cachedSd = sd;
+  }
+  const eur = x => "€" + x.toFixed(x < 10 ? 2 : 1);
+  function draw() {
+    const n = sizeAt(+$("n").value), sd = +$("s").value, last = grid.indexOf(n), se = sd / Math.sqrt(n);
+    average(sd);
+    $("no").textContent = n.toLocaleString("en-GB"); $("so").textContent = "€" + sd;
+    const c = $("c"), w = c.clientWidth, h = w < 520 ? 280 : 340, dpr = window.devicePixelRatio || 1;
+    c.style.height = h + "px"; c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const L = 44, R = 10, T = 10, B = 42, top = 100;
+    const X = v => L + Math.log10(v) / 4 * (w - L - R), Y = v => T + (1 - v / top) * (h - T - B);
+    g.font = "700 13px Nunito, sans-serif"; g.fillStyle = "#161310"; g.textBaseline = "middle"; g.textAlign = "right";
+    for (const v of [0, 20, 40, 60, 80, 100]) { g.strokeStyle = "#e9dfcc"; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillText("€" + v, L - 6, Y(v)); }
+    g.textBaseline = "top";
+    for (const v of [1, 10, 100, 1000, 10000]) { g.textAlign = v === 1 ? "left" : v === 10000 ? "right" : "center"; g.fillText(w < 520 && v >= 1000 ? v / 1000 + "k" : v.toLocaleString("en-GB"), X(v), h - B + 6); }
+    g.textAlign = "center"; g.fillText("payments collected", (L + w - R) / 2, h - 16);
+    g.save(); g.beginPath(); g.rect(L, T, w - L - R, h - T - B); g.clip();
+    const upto = grid.slice(0, last + 1);
+    g.fillStyle = "#dccdb3"; g.globalAlpha = .6; g.beginPath();
+    grid.forEach((v, i) => g[i ? "lineTo" : "moveTo"](X(v), Y(MEAN + 1.96 * sd / Math.sqrt(v))));
+    [...grid].reverse().forEach(v => g.lineTo(X(v), Y(MEAN - 1.96 * sd / Math.sqrt(v)))); g.fill(); g.globalAlpha = 1;
+    g.strokeStyle = "#161310"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(L, Y(MEAN)); g.lineTo(w - R, Y(MEAN)); g.stroke(); g.setLineDash([]);
+    for (let p = PEOPLE - 1; p >= 0; p--) {
+      const mine = p === 0; g.globalAlpha = mine ? 1 : .35; g.strokeStyle = g.fillStyle = mine ? "#ff6b1a" : "#1f4fd8"; g.lineWidth = mine ? 4 : 1.5; g.lineJoin = "round";
+      g.beginPath(); upto.forEach((v, i) => g[i ? "lineTo" : "moveTo"](X(v), Y(paths[p][i]))); g.stroke();
+      g.globalAlpha = mine ? 1 : .7; g.beginPath(); g.arc(X(n), Y(paths[p][last]), mine ? 7 : 3, 0, 7); g.fill();
+    }
+    g.restore();
+    const ends = paths.map(p => p[last]), txt = `After <b>${n.toLocaleString("en-GB")}</b> payment${n === 1 ? "" : "s"}, your average is <b>${eur(ends[0])}</b>. The 30 averages run from ${eur(Math.min(...ends))} to ${eur(Math.max(...ends))}. Standard deviation of one payment: <b>€${sd}</b>. Standard error of the average: <b>${eur(se)}</b>.`;
+    $("t").innerHTML = txt; c.setAttribute("aria-label", "Running averages narrowing as more payments are collected. " + $("t").textContent);
+  }
+  ["n", "s"].forEach(i => $(i).addEventListener("input", draw));
+  $("go").addEventListener("click", () => { seed++; drawNormals(); draw(); });
+  drawNormals();
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+**Things to try**
+
+- Go from 100 to 400 payments. The standard error halves. From 400 you need 1,600 to halve it again.
+- Change the sample size and watch the two numbers at the end of the text. The standard error moves. The standard deviation doesn't.
+- Push the standard deviation to €120 and keep n small. Most averages sit *below* €40, and a few jump far above it. That's the skew: a few huge payments carry the average.
+
+## How to check if an average deserves your trust
+
+Here are 500 imaginary shops. Every one has exactly the same kind of customers, with a true average of €`{python} m`. The only difference is how many payments each shop has.
+
+```{python}
+#| label: fig-funnel
+#| fig-cap: "500 identical shops. The shaded funnel is €40 ± 1.96 standard errors. The extremes, high and low, are mostly small shops."
+#| fig-alt: "Scatter plot of average payment against number of payments on a log scale. Small shops range widely and large shops cluster tightly around 40 euros, forming a funnel."
+fig, ax = plt.subplots(figsize=(8, 4.4))
+fig.patch.set_facecolor("#fffdf8"); ax.set_facecolor("#fffdf8")
+g = np.geomspace(20, 5000, 200)
+ax.fill_between(g, m - 1.96 * se(g), m + 1.96 * se(g), color="#dccdb3", alpha=.6, lw=0)
+ext = np.zeros(500, bool); ext[order[-20:]] = ext[order[:20]] = True
+ax.scatter(sizes[~ext], shop[~ext], s=16, color="#1f4fd8", alpha=.6, lw=0, label="other shops")
+ax.scatter(sizes[ext], shop[ext], s=32, color="#ff6b1a", ec="#161310", lw=.8, label="top 20 and bottom 20 by average")
+ax.axhline(m, color="#161310", lw=1.5, ls="--")
+ax.set_xscale("log"); ax.set_xticks([20, 100, 500, 2000, 5000], ["20", "100", "500", "2,000", "5,000"]); ax.minorticks_off()
+ax.set_xlabel("Number of payments (log scale)"); ax.set_ylabel("Average payment (€)")
+ax.spines[["top", "right"]].set_visible(False); ax.legend(frameon=False)
+plt.show()
+```
+
+Shops with fewer than 100 payments are `{python} pct(small.mean())` of the list. They take **`{python} top20` of the top 20** places and **`{python} bot20` of the bottom 20**. A manager would study the winners and lecture the losers, and both lists are noise.
+
+::: {.callout-important icon="false"}
+## 🔍 The "can I trust this average?" checklist
+
+**1. Ask for n.** An average without a sample size isn't ready to be used.
+
+**2. Look at the histogram before the average.** Two humps or a long tail mean that one number can't describe the data. Put the median next to the mean.
+
+**3. Decide what you're describing.** The values themselves: use the SD. Your certainty about the average: use the standard error or an interval.
+
+**4. Count independent observations, not rows.** Several rows per customer, per day or per shop? Average within each customer first, or use clustered standard errors or a bootstrap that resamples whole customers.
+
+**5. Remove the biggest 1% and recompute.** If the average moves a lot, a few values are in charge. That's a check, not a fix: don't drop real customers from the final number.
+
+**6. Comparing groups of different sizes? Draw the funnel.** Plot the average against n. Points inside the funnel are roughly what noise alone would give.
+
+**7. Plan with the square root.** To halve your margin of error, you need four times the data. Check that it's worth it, or reduce the variance instead, as Etsy did.
+:::
+
+Checks 1, 3 and 4 in code. There are 50 customers with 200 payments each, and some customers simply spend more than others:
+
+```{python}
+#| echo: true
+#| code-fold: false
+rng = np.random.default_rng(9)
+customer = np.repeat(np.arange(50), 200)
+level = rng.normal(40, 15, 50)  # each customer's average
+spend = level[customer] + rng.normal(0, 20, 10_000)
+df = pd.DataFrame({"customer": customer, "spend": spend})
+
+sd = df["spend"].std()              # pandas divides by n - 1
+se_rows = df["spend"].sem()         # treats rows as independent
+se_customers = df.groupby("customer")["spend"].mean().sem()
+
+print(f"mean {df['spend'].mean():.1f}   SD {sd:.1f}")
+print(f"SE from 10,000 rows:   {se_rows:.2f}")
+print(f"SE from 50 customers:  {se_customers:.2f}")
+```
+
+```{python}
+#| label: ratio
+ratio = se_customers / se_rows
+```
+
+The honest standard error is about `{python} f"{ratio:.0f}"` times larger. Most of what you can learn about the average customer comes from having 50 *customers*, not 10,000 rows.
+
+## Where this leads
+
+```{mermaid}
+flowchart TB
+  EV((Expectation<br/>and variance)) -->|what shape do<br/>averages have?| CLT[Central Limit Theorem]
+  CLT -->|average ±<br/>margin| CI[Confidence intervals]
+  CI -->|is the difference<br/>more than noise?| AB["A/B tests<br/>and p-values"]
+  EV -->|swap the mean<br/>for a prediction| BV["MSE, and<br/>bias vs variance"]
+  CLT -->|a bell<br/>curve| N[Normal]
+  click N "../distributions/normal.html"
+```
+
+Every distribution in the Probability Detours comes with its own mean and variance, and comparing the two tells you a lot. In a [Poisson](../distributions/poisson.qmd) they're equal. When the variance is clearly larger, you're looking at a [Negative Binomial](../distributions/negative-binomial.qmd) kind of world.
+
+Next on the Statistics trail: the Central Limit Theorem, and what a confidence interval really promises.
+
+## Watch and read
+
+- [Calculating the Mean, Variance and Standard Deviation, Clearly Explained!!!](https://www.youtube.com/watch?v=SzZ6GpcfoQY) by StatQuest: the top branch of the map, step by step.
+- [The standard error, Clearly Explained!!!](https://www.youtube.com/watch?v=XNgt7F6FqDU) by StatQuest: standard deviation and standard error, side by side.
+- [But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo) by 3Blue1Brown: mean, variance and standard deviation from about minute 12, and where averages go next.
+- [Seeing Theory: Basic Probability](https://seeing-theory.brown.edu/basic-probability/) from Brown University: roll dice and draw cards until the expectation and the variance settle.
+- [The Most Dangerous Equation](https://sites.stat.washington.edu/people/peter/498.Sp16/Equation.pdf) by Howard Wainer: coins, small schools and kidney cancer, all explained by one square root.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+"Our smallest shops have the highest average basket. Let's open more small shops!"
+
+Before you do, look at the bottom of the list. It's probably full of small shops too.
+
+Simulate 500 shops with identical customers, and this is what you get. Shops with fewer than 100 payments were `{python} pct(small.mean())` of the list, but took `{python} top20` of the top 20 places and `{python} bot20` of the bottom 20.
+
+Nothing about small shops is special. Their averages are just noisier.
+
+The noise in an average is the standard deviation divided by √n. So:
+
+→ 4× the data halves the noise
+→ small groups always fill both ends of a ranking
+→ an average without its n isn't ready to be used
+
+Next time someone shows you a top 10, ask how many observations are behind each row.
+:::

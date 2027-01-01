@@ -44,7 +44,7 @@ resources:
   <div class="trail-leg trail-stats">
     <div class="trail-h"><a href="statistics/index.html">Statistics Detours</a></div>
     <p>The hills: testing, intervals, estimators.</p>
-    <ul><li><span>Hypothesis testing</span> <em class="soon">soon</em></li><li><span>p-values</span> <em class="soon">soon</em></li><li><span>Confidence intervals</span> <em class="soon">soon</em></li><li><span>Estimation</span> <em class="soon">soon</em></li></ul>
+    <ul><li><a href="statistics/expectation-variance.html">No. 9 · Expectation and variance</a></li><li><span>Hypothesis testing</span> <em class="soon">soon</em></li><li><span>p-values</span> <em class="soon">soon</em></li><li><span>Confidence intervals</span> <em class="soon">soon</em></li><li><span>Estimation</span> <em class="soon">soon</em></li></ul>
   </div>
   <div class="trail-leg trail-ml">
     <div class="trail-h"><a href="ml/index.html">Model Detours</a></div>
@@ -77,4 +77,4 @@ Each detour is numbered in the order it was published, and every one follows the
 
 Want to check what stuck? The interview-style questions from every detour live on one page: **[Test yourself](tests.qmd)**.
 
-**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd) · [No. 4: The Normal Distribution](distributions/normal.qmd) · [No. 5: The Log-Normal Distribution](distributions/lognormal.qmd) · [No. 6: Sigmoid vs Softmax](ml/sigmoid-softmax.qmd) · [No. 7: The Negative Binomial Distribution](distributions/negative-binomial.qmd) · [No. 8: Conditional Probability](distributions/conditional-probability.qmd)
+**Latest detours:** [No. 1: The Poisson Distribution](distributions/poisson.qmd) · [No. 2: The Binomial Distribution](distributions/binomial.qmd) · [No. 3: The Bernoulli Distribution](distributions/bernoulli.qmd) · [No. 4: The Normal Distribution](distributions/normal.qmd) · [No. 5: The Log-Normal Distribution](distributions/lognormal.qmd) · [No. 6: Sigmoid vs Softmax](ml/sigmoid-softmax.qmd) · [No. 7: The Negative Binomial Distribution](distributions/negative-binomial.qmd) · [No. 8: Conditional Probability](distributions/conditional-probability.qmd) · [No. 9: Expectation and Variance](statistics/expectation-variance.qmd)

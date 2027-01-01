@@ -34,7 +34,7 @@ Which distribution fits depends on **what you are counting or measuring**:
 | A continuous value that piles up symmetrically around a mean | Normal | [No. 4](normal.qmd) |
 | A positive amount with a long right tail, that grows by multiplying | Log-normal | [No. 5](lognormal.qmd) |
 
-Random variables and expectation are coming here too.
+Random variables are coming here too. Every distribution also has a mean and a variance, and those two open the Statistics Detours: [No. 9: Expectation and Variance](../statistics/expectation-variance.qmd).
 
 ## How the distributions connect
 

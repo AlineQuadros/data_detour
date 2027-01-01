@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420">
+<defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="9" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<!-- legs and shoes -->
+<path d="M196,358 L190,386 M250,358 L256,386" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M194,382 q-38,-4 -38,24 h46 z M252,382 q38,-4 38,24 h-46 z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+<!-- body: the balance point (a triangle) -->
+<path d="M223,118 L330,340 Q338,362 314,362 L132,362 Q108,362 116,340 Z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M206,190 L150,306" stroke="#ffb56b" stroke-width="8" fill="none"/>
+<!-- face -->
+<ellipse cx="196" cy="254" rx="21" ry="27" fill="#1a1a1a"/><ellipse cx="252" cy="254" rx="21" ry="27" fill="#1a1a1a"/>
+<circle cx="204" cy="244" r="8" fill="#fff"/><circle cx="260" cy="244" r="8" fill="#fff"/>
+<path d="M174,214 q16,-13 34,-5 M240,209 q18,-8 34,5" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<path d="M200,298 q24,28 48,0 z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+<ellipse cx="166" cy="290" rx="12" ry="8" fill="#ffb56b"/><ellipse cx="282" cy="290" rx="12" ry="8" fill="#ffb56b"/>
+<!-- arms up, steadying the plank -->
+<path d="M150,272 C96,262 86,200 104,140" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M296,272 C350,262 360,200 342,140" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<!-- plank: 1 unit = 46px, balance point at x=223 -->
+<rect x="28" y="92" width="504" height="28" rx="12" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M50,102 h120" stroke="#5d86f0" stroke-width="6"/>
+<circle cx="104" cy="134" r="13" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/><circle cx="342" cy="134" r="13" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+<!-- five equal coins at -3,-2,-1,0,+6: deviations sum to zero -->
+<g fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6">
+<circle cx="85" cy="68" r="20"/><circle cx="131" cy="68" r="20"/><circle cx="177" cy="68" r="20"/><circle cx="223" cy="68" r="20"/><circle cx="499" cy="68" r="20" fill="#ff6b1a"/></g>
+<g font-family="Nunito,sans-serif" font-weight="800" font-size="22" text-anchor="middle" fill="#1a1a1a"><text x="85" y="76">€</text><text x="131" y="76">€</text><text x="177" y="76">€</text><text x="223" y="76">€</text><text x="499" y="76">€</text></g>
+</g></svg>
