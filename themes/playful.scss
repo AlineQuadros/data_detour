@@ -1085,3 +1085,52 @@ $ig-cream: #f4e9d8; $ig-orange: #ff6b1a; $ig-blue: #1f4fd8; $ig-ink: #161310;
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- A/B, A/A and A/B/C tests (Detour No. 14) ---------- */
+.ab-tiles {
+  display: flex;
+  gap: 8px;
+  margin: .6rem 0;
+}
+.ab-t {
+  flex: 0 1 64px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 3px solid $ig-ink;
+  border-radius: .6rem;
+  font-family: "Anton", Impact, sans-serif;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.ab-a {
+  background: $ig-orange;
+  color: $ig-ink;
+}
+.ab-b {
+  background: $ig-blue;
+  color: #fff;
+}
+.ab-c {
+  background: #dccdb3;
+  color: $ig-ink;
+}
+.ab-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: .95rem;
+}
+.ab-check input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: $ig-orange;
+}
+#ab-c {
+  display: block;
+  width: 100%;
+}

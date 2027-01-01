@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" width="560" height="460">
+<defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="14" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round" stroke="#1a1a1a">
+<!-- legs and shoes -->
+<path d="M254,400 L248,426 M306,400 L312,426" stroke-width="8" fill="none"/>
+<path d="M252,420 q-40,-4 -40,26 h48 z M308,420 q40,-4 40,26 h-48 z" fill="#1f4fd8" stroke-width="6"/>
+<!-- post: one body, two directions -->
+<path d="M206,62 Q206,18 280,18 Q354,18 354,62 V380 Q354,404 330,404 H230 Q206,404 206,380 Z" fill="#fbf1e1" stroke-width="8"/>
+<path d="M226,312 V372" stroke="#dccdb3" stroke-width="8"/>
+<!-- two equal boards -->
+<path d="M262,54 H88 L30,104 L88,154 H262 Z" fill="#ff6b1a" stroke-width="8"/>
+<path d="M298,54 H472 L530,104 L472,154 H298 Z" fill="#1f4fd8" stroke-width="8"/>
+<path d="M94,72 H236" stroke="#ffb56b" stroke-width="7"/><path d="M322,72 H464" stroke="#5d86f0" stroke-width="7"/>
+<g font-family="Anton,Impact,sans-serif" font-size="74" text-anchor="middle" stroke="none"><text x="150" y="136" fill="#1a1a1a">A</text><text x="410" y="136" fill="#fbf1e1">B</text></g>
+<!-- face, looking both ways -->
+<ellipse cx="252" cy="236" rx="21" ry="27" fill="#1a1a1a"/><ellipse cx="308" cy="236" rx="21" ry="27" fill="#1a1a1a"/>
+<circle cx="243" cy="228" r="8" fill="#fff" stroke="none"/><circle cx="317" cy="228" r="8" fill="#fff" stroke="none"/>
+<path d="M230,196 q16,-13 34,-5 M296,191 q18,-8 34,5" stroke-width="7" fill="none"/>
+<path d="M256,282 q24,28 48,0 z" fill="#ff6b1a" stroke-width="6"/>
+<ellipse cx="226" cy="274" rx="12" ry="8" fill="#ffb56b" stroke="none"/><ellipse cx="334" cy="274" rx="12" ry="8" fill="#ffb56b" stroke="none"/>
+<!-- arms: a shrug -->
+<path d="M206,318 C168,330 146,312 132,280 M354,318 C392,330 414,312 428,280" stroke-width="8" fill="none"/>
+<circle cx="130" cy="274" r="13" fill="#fbf1e1" stroke-width="6"/><circle cx="430" cy="274" r="13" fill="#fbf1e1" stroke-width="6"/>
+</g></svg>
