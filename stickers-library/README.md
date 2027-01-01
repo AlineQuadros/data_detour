@@ -17,6 +17,7 @@ Cut from Aline's mascot sheets. Transparent PNGs, designed to sit on the cream i
 | puffer-negbinomial.png | Negative Binomial | The Poisson, Puffed Up. The Poisson fish's cousin: same average, more variance. |
 | magnifier-conditional.png | Conditional probability | The World Shrinker. Zooms in on the cases that match what you know. |
 | seesaw-expectation.png | Expectation and variance | The Balance Keeper. The five coins sit at €10, €20, €30, €40 and €100, and the seesaw balances at their mean, €40. |
+| boot-bootstrap.png | Resampling and bootstrapping | The Do-Over. A boot lifting itself by its own straps. Hand-written SVG in src/boot-bootstrap.svg. |
 
 Caption fixes for when these are used on pages:
 - The sheet says "Data Science 101". The site is now Data Detour.

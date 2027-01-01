@@ -1,0 +1,615 @@
+---
+title: "Detour No. 15: Resampling and Bootstrapping"
+subtitle: "What if you could collect the data again?"
+description: "Resampling explained: the bootstrap, permutation tests and cross-validation, when the bootstrap fails, and where machine learning uses it, from random forests to model comparison."
+image: stickers/boot-bootstrap.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+from scipy import stats
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_classification
+from sklearn.ensemble import BaggingClassifier, RandomForestClassifier
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.tree import DecisionTreeClassifier
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+
+# Card payments, the same ones as in Detours No. 4, 5 and 9: log-normal, mean 40, SD 60
+m, s = 40, 60
+s2 = np.log(1 + s**2 / m**2); sg = np.sqrt(s2); mu = np.log(m) - s2 / 2
+true_med = np.exp(mu)
+
+# One sample of 200 payments, and 10,000 resamples of it
+n, B = 200, 10_000
+rng = np.random.default_rng(4)
+pay = rng.lognormal(mu, sg, n)
+med = np.median(pay)
+boot = np.median(pay[rng.integers(0, n, (B, n))], axis=1)
+lo, hi = np.percentile(boot, [2.5, 97.5]); se_b = boot.std(ddof=1)
+# What we could never do in real life: collect 200 new payments 10,000 times
+fresh = np.median(rng.lognormal(mu, sg, (B, n)), axis=1); se_true = fresh.std(ddof=1)
+
+# Share of distinct rows in a resample
+uniq = 1 - (1 - 1 / 1000) ** 1000
+
+# How often does the 95% percentile interval contain the truth?
+def coverage(k, stat, truth, sims=2000, reps=1000):
+    hit = 0
+    for _ in range(sims):
+        x = rng.lognormal(mu, sg, k)
+        a, b = np.percentile(stat(x[rng.integers(0, k, (reps, k))], axis=1), [2.5, 97.5])
+        hit += a <= truth <= b
+    return hit / sims
+cov_mean20, cov_med20 = coverage(20, np.mean, m), coverage(20, np.median, true_med)
+
+# Law schools, Diaconis and Efron (1983)
+lsat = np.array([576, 635, 558, 578, 666, 580, 555, 661, 651, 605, 653, 575, 545, 572, 594])
+gpa = np.array([3.39, 3.30, 2.81, 3.03, 3.44, 3.07, 3.00, 3.43, 3.36, 3.13, 3.12, 2.74, 2.76, 2.88, 2.96])
+r_law = np.corrcoef(lsat, gpa)[0, 1]
+idx = rng.integers(0, 15, (B, 15))
+r_boot = np.array([np.corrcoef(lsat[i], gpa[i])[0, 1] for i in idx])
+law_lo, law_hi = np.percentile(r_boot, [16, 84])
+assert round(r_law, 3) == 0.776
+
+# One tree, bagged trees, random forest
+X, y = make_classification(6000, 20, n_informative=8, n_redundant=4, flip_y=.05, class_sep=.8, random_state=15)
+Xtr, Xte, ytr, yte = X[:1000], X[1000:], y[:1000], y[1000:]
+acc_tree = DecisionTreeClassifier(random_state=0).fit(Xtr, ytr).score(Xte, yte)
+bag = BaggingClassifier(n_estimators=300, oob_score=True, random_state=0).fit(Xtr, ytr)
+rf = RandomForestClassifier(n_estimators=300, oob_score=True, random_state=0).fit(Xtr, ytr)
+acc_bag, acc_rf, oob_rf = bag.score(Xte, yte), rf.score(Xte, yte), rf.oob_score_
+
+# Two models on the same 500 test cases
+N = 500
+a_ok = np.r_[np.ones(405), np.ones(15), np.zeros(25), np.zeros(55)]
+b_ok = np.r_[np.ones(405), np.zeros(15), np.ones(25), np.zeros(55)]
+i1, i2 = rng.integers(0, N, (B, N)), rng.integers(0, N, (B, N))
+d_pair = b_ok[i1].mean(axis=1) - a_ok[i1].mean(axis=1)
+d_sep = b_ok[i1].mean(axis=1) - a_ok[i2].mean(axis=1)
+pl, ph = np.percentile(d_pair, [2.5, 97.5]); ul, uh = np.percentile(d_sep, [2.5, 97.5])
+def pts(x): return f"{100*x:+.1f}".replace("-", "−")
+
+# Feature selection before cross-validation, on pure noise
+wrong, right = [], []
+for seed in range(5):
+    g = np.random.default_rng(seed)
+    Xn, yn = g.normal(size=(100, 5000)), np.repeat([0, 1], 50)
+    cv = StratifiedKFold(5, shuffle=True, random_state=seed)
+    top = SelectKBest(f_classif, k=20).fit_transform(Xn, yn)
+    wrong.append(cross_val_score(LogisticRegression(), top, yn, cv=cv).mean())
+    right.append(cross_val_score(make_pipeline(SelectKBest(f_classif, k=20), LogisticRegression()), Xn, yn, cv=cv).mean())
+leak, honest = np.mean(wrong), np.mean(right)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+def row(name, vals, cls=""):
+    seen, out = {}, ""
+    for v in vals:
+        seen[v] = seen.get(v, 0) + 1
+        out += f'<i class="{"rb-again" if seen[v] > 1 else ""}">€{v}</i>'
+    return f'<div class="rb-row {cls}"><b>{name}</b><span class="rb-coins">{out}</span><span class="rb-avg">average €{sum(vals)/len(vals):.0f}</span></div>'
+rows = (row("Your sample", [10, 20, 30, 40, 100], "rb-first") + row("Resample 1", [10, 30, 30, 40, 100])
+        + row("Resample 2", [20, 20, 40, 100, 100]) + row("Resample 3", [10, 10, 20, 30, 40]))
+print(f'''
+{F}{{=html}}
+<div class="ig column-page">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Statistics Detours · Detour No. 15</div>
+      <div class="ig-name ig-name-long">Resampling</div>
+      <div class="ig-sub">and the bootstrap</div>
+      <div class="ig-tag">Once more, with replacement</div>
+      <p class="ig-q">What if you could collect the data again?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/boot-bootstrap.png" alt="Cartoon boot with a friendly face, lifting itself off the ground by its own straps">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card ig-wide">
+      <div class="ig-h">The bootstrap in one picture</div>
+      <div class="rb-rows">{rows}</div>
+      <p><span class="cp-key cp-hit"></span><b>Orange</b> = drawn again. Same size as your sample, same values, different mix. Watch how much the average moves.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The recipe</div>
+      <ol class="rb-steps"><li>Draw n values from your n values, <b>putting each one back</b>.</li><li>Compute your number.</li><li>Repeat thousands of times.</li><li>Look at the spread.</li></ol>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Bootstrap</div>
+      <p><b>Draw with replacement.</b> How much would my number move with new data?</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Permutation</div>
+      <p><b>Shuffle the labels.</b> How big a difference does chance alone produce?</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Cross-validation</div>
+      <p><b>Split and take turns.</b> How well does my model do on data it hasn't seen?</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="../distributions/stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>Resampling measures the uncertainty in the data you have. It can't add data you don't have, and it can't fix a sample that was biased from the start.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+You have `{python} n` card payments. The median is **€`{python} f"{med:.0f}"`**. How much should you trust it?
+For an average you'd use σ/√n. For a median, there's no formula that simple.
+So let the data answer: resample the same `{python} n` payments `{python} f"{B:,}"` times. The median lands between **€`{python} f"{lo:.0f}"` and €`{python} f"{hi:.0f}"`** in 95% of them.
+:::
+
+## The intuition
+
+> **You can't collect the data again. But your sample is the best picture you have of where it came from, so draw new samples from that.**
+
+[Detour No. 9](expectation-variance.qmd) asked how far an average would move if you collected the data again. Averages have a neat formula for that. Most of the numbers I care about don't: a median, a 90th percentile, a ratio, an AUC, the gap between two models.
+
+The **bootstrap** replaces the formula with repetition. Treat your sample as if it were the whole population. Draw a new sample of the same size from it, compute your number, and do it thousands of times. The spread of those results estimates how much your number would wobble with fresh data.
+
+The key detail is **with replacement**: after each draw, the value goes back in the bag. Without that, every resample would be the same `{python} n` payments in a different order, and the median would never move.
+
+### Does it really work?
+
+Our payments are simulated, so here we can do what real life doesn't allow: go back and collect `{python} n` *new* payments, `{python} f"{B:,}"` times.
+
+```{python}
+#| label: fig-boot
+#| fig-cap: "Top: medians from 10,000 new samples. Bottom: medians from 10,000 resamples of one single sample."
+#| fig-alt: "Two histograms of the median payment. The top one, from new samples, is centred on the true median. The bottom one, from resampling one sample, has a similar width, is lumpier, and is centred on that sample's median."
+fig, axes = plt.subplots(2, 1, figsize=(8, 5), sharex=True)
+fig.patch.set_facecolor("#fffdf8")
+bins = np.arange(14, 32.01, .5)
+for ax, d, c, line, t in ((axes[0], fresh, "#dccdb3", true_med, "Collecting new data (impossible in real life)"),
+                          (axes[1], boot, "#ff6b1a", med, "Resampling the data you have")):
+    ax.set_facecolor("#fffdf8"); ax.hist(d, bins=bins, color=c, edgecolor="#161310", lw=.6)
+    ax.axvline(line, color="#1f4fd8", lw=2.5, ls="--")
+    ax.set_title(t, loc="left", fontweight="bold", fontsize=11); ax.set_yticks([])
+    ax.spines[["top", "right", "left"]].set_visible(False)
+for ax in axes: ax.set_ylim(0, ax.get_ylim()[1] * 1.18)
+axes[0].text(true_med + .2, axes[0].get_ylim()[1] * .9, "true median", color="#1f4fd8", fontweight="bold")
+axes[1].text(med + .2, axes[1].get_ylim()[1] * .92, "this sample's median", color="#1f4fd8", fontweight="bold")
+axes[1].set_xlabel("Median payment (€)")
+fig.tight_layout(); plt.show()
+```
+
+The standard error from new data is €`{python} f"{se_true:.1f}"`. The bootstrap, which saw only one sample, says €`{python} f"{se_b:.1f}"`. It's not perfect, but it's close, and it came from data you already had.
+
+Look at where each histogram is centred, though. The bootstrap is centred on **your sample's** median, not on the true one. It tells you how wide the uncertainty is. It doesn't move your estimate any closer to the truth.
+
+### Which kind of resampling do you need?
+
+```{mermaid}
+flowchart TB
+  Q{What's your<br/>question?} -->|How sure am I<br/>of this number?| B["Bootstrap:<br/>draw with replacement"]
+  Q -->|Could chance explain<br/>this difference?| P["Permutation test:<br/>shuffle the labels"]
+  Q -->|How will my model do<br/>on new data?| C["Cross-validation:<br/>hold out each part in turn"]
+  B --> D{Are your rows<br/>independent?}
+  D -->|yes| R[Resample rows]
+  D -->|several rows<br/>per customer| CL[Resample<br/>whole customers]
+  D -->|ordered<br/>in time| BL[Resample<br/>blocks of time]
+```
+
+The older cousin is the **jackknife**: leave out one value at a time and see how much the result changes. The bootstrap started as an attempt to understand it better.
+
+## On the job
+
+- **Numbers without a formula.** Median basket, 95th percentile of response time, revenue per visit, a correlation. One recipe covers them all.
+- **A/B tests on awkward metrics.** Resample each group separately and look at the spread of the difference.
+- **Small experiments with a clear design.** If you assigned the groups at random, a permutation test copies what you did: shuffle the labels, recompute the difference, and count how often chance alone gives a difference at least as big as yours. That share is a p-value.
+- **Checking a formula.** If the textbook interval and the bootstrap interval disagree, find out why before you report either.
+- **Checking a conclusion.** Rerun the whole analysis on each resample. If "the most important feature" changes every time, it was never that important.
+
+{{< include _in-the-wild/resampling-bootstrap.md >}}
+
+## Where machine learning uses it
+
+If you've ever trained a random forest, you've used the bootstrap. Resampling shows up in machine learning in two roles: to **build** models and to **judge** them.
+
+::: {style="overflow-x: auto;"}
+
+| Where | What gets resampled | Why |
+|---|---|---|
+| **Bagging and random forests** | Training rows, with replacement | Average many unstable models into a stable one |
+| **Gradient boosting** (`subsample`) | A share of the rows per tree, usually *without* replacement | Trees that differ more, and faster training |
+| **Cross-validation** | Nothing is drawn twice: each fold is held out once | Estimate performance on new data, choose settings |
+| **Error bars on a metric** | Test cases, with replacement | Is 86% really better than 84%? |
+| **Permutation importance** | One column, shuffled | How much does the model rely on this feature? |
+| **Imbalanced classes** | Rare cases repeated, or common ones dropped | Make the model pay attention to the rare class |
+
+:::
+
+### Building models: bagging and random forests
+
+A single deep decision tree is unstable. Change a few rows and you can get a very different tree. In 1996 Leo Breiman turned that weakness into a method: train each tree on a different bootstrap sample and let them vote. He called it **b**ootstrap **agg**regat**ing**, or [bagging](https://www.stat.berkeley.edu/~breiman/bagging.pdf). On his seven classification datasets, it cut the error of a single tree by 20% to 47%.
+
+```{mermaid}
+flowchart TB
+  T[Training data] -->|draw rows with<br/>replacement| S1[Resample 1]
+  T --> S2[Resample 2]
+  T --> S3[Resample 300]
+  S1 --> M1[Tree 1]
+  S2 --> M2[Tree 2]
+  S3 --> M3[Tree 300]
+  M1 --> V((Vote or<br/>average))
+  M2 --> V
+  M3 --> V
+```
+
+A **random forest** adds one more twist: at every split, the tree may only choose from a random handful of features. That makes the trees less alike, and [the math](#why-averaging-trees-works) shows why that matters. On a simulated dataset with 1,000 training rows:
+
+| Model | Accuracy on 5,000 new rows |
+|---|---|
+| One tree | `{python} pct(acc_tree, 1)` |
+| 300 bagged trees | `{python} pct(acc_bag, 1)` |
+| Random forest, 300 trees | `{python} pct(acc_rf, 1)` |
+
+There's also a free gift. Each resample leaves out about **37%** of the rows. Those rows are *out of bag* (OOB) for that tree, so they can test it. Score every row using only the trees that never saw it, and you get a performance estimate without a separate validation set. Here it says `{python} pct(oob_rf, 1)`, against `{python} pct(acc_rf, 1)` on the new rows. In scikit-learn, set `oob_score=True`.
+
+Bagging helps models that are unstable. Breiman also tried nearest neighbours, which barely change when you swap a few rows, and bagging did nothing for them.
+
+### Judging models: is B really better than A?
+
+Model B gets 86% on your `{python} N` test cases. Model A gets 84%. Ship B?
+
+Your test set is a sample too, so bootstrap it. Resample the **test cases**, score *both* models on the same resample, and keep the difference. You don't retrain anything.
+
+| How you resample | Difference | 95% interval |
+|---|---|---|
+| Both models on the same cases (right) | `{python} pts(.02)` points | `{python} pts(pl)` to `{python} pts(ph)` |
+| Each model on its own cases (wrong) | `{python} pts(.02)` points | `{python} pts(ul)` to `{python} pts(uh)` |
+
+Even done right, the interval includes zero, so `{python} N` cases can't settle it. Done wrong, the interval is much wider, because it forgets that both models saw the same easy and hard cases. Keep the pairs together.
+
+The same recipe works for AUC, F1, or the score of an AI assistant on a set of test questions. One limit: this interval covers the luck of the *test set*. It says nothing about how the model would change if you trained it again.
+
+### Judging models: cross-validation
+
+Split the data into, say, five parts. Train on four, test on the fifth, and rotate until every part has been the test once. Each row is used for both training and testing, but never at the same time.
+
+Everything that *learns from the data* has to happen inside the loop: scaling, filling missing values, choosing features, oversampling. If you do it before the split, the test fold has already leaked into the training.
+
+How bad can it get? I made 100 rows of **pure noise**: 5,000 random features and labels that mean nothing. The best possible accuracy is 50%.
+
+| Pipeline | Cross-validated accuracy |
+|---|---|
+| Pick the 20 best features first, then cross-validate | **`{python} pct(leak)`** |
+| Pick the 20 best features inside each fold | **`{python} pct(honest)`** |
+
+With 5,000 random columns, some will match the labels by luck. Picking them with all the rows means the test fold helped choose them. Ambroise and McLachlan [showed this in 2002](https://pmc.ncbi.nlm.nih.gov/articles/PMC124442) with cancer gene data. They shuffled the labels so that there was nothing to find, and the leaky version still reported an error close to zero.
+
+::: {.callout-warning}
+## What happens if you pick the wrong resampling?
+
+::: {style="overflow-x: auto;"}
+
+| Mistake | What goes wrong |
+|---|---|
+| **Resampling rows when customers repeat** | The interval is far too narrow. See [the code below](#how-to-check-if-you-can-trust-your-bootstrap). |
+| **Oversampling before the split** | Copies of the same fraud case land in both training and test. The model recognises them, and the score looks great until production. |
+| **Trusting probabilities after oversampling** | If you train on 50% fraud when reality is 0.2%, the predicted probabilities are far too high. Recalibrate them, or move the decision threshold instead. |
+| **Random folds on time series** | The model trains on next month to predict last month. Always test on a later period than you train on. |
+| **Same customer in several folds** | The model memorises the customer. Split by customer (`GroupKFold`). |
+
+:::
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"The bootstrap creates more data."** It reuses the same `{python} n` payments. The interval has the width that `{python} n` payments deserve, whether you resample 1,000 or a million times.
+- **"The average of the resamples is a better estimate."** The bootstrap is centred on your sample's value. If your sample was unlucky, so is the bootstrap.
+- **"It assumes nothing."** It doesn't assume a bell curve. It does assume that your sample looks like the population, and that the rows you resample are independent.
+- **"It rescues small samples."** This is the big one. Five values can't tell you what the sixth would look like. In his guide for teachers, Tim Hesterberg writes that the most common bootstrap interval ["badly under-covers in small samples"](https://www.arxiv.org/abs/1411.5279).
+- **"Bootstrap means one thing."** In reinforcement learning, *bootstrapping* means updating an estimate using another estimate. There's also Bootstrap the web framework, and bootstrapping a company without investors. Same boots, different walks.
+
+**Beginner mistakes**
+
+- **Forgetting `replace=True`.** NumPy's `rng.choice` draws with replacement by default, but pandas `df.sample()` doesn't. Without replacement, every full-size resample is a copy of your data, and the interval has zero width.
+- **Drawing resamples of a different size.** The spread depends on n. Draw 1,000 rows from a sample of `{python} n` and you get an interval for a study you didn't run.
+- **Bootstrapping the maximum.** The largest value in a resample is your sample's largest value about 63% of the time, and it can never be larger. [Try it below](#play-with-it).
+- **Using too few resamples.** A few hundred give a rough standard error. For the ends of a 95% interval, use 10,000.
+- **Treating the spread across folds as a clean standard error.** The folds share most of their training data, so their scores aren't independent. Use it as a rough guide.
+
+::: {.callout-note collapse="true"}
+## How bad are small samples?
+I took 2,000 simulated samples of just 20 payments, and built a 95% bootstrap interval from each one. The interval contained the true **mean** only `{python} pct(cov_mean20)` of the time. For the **median** it was `{python} pct(cov_med20)`.
+
+The mean suffers because of the rare, huge payments that carry much of it. If your 20 payments don't include one, no amount of resampling will invent it. The median hardly cares about them.
+:::
+
+## The story behind it
+
+In 1983, Persi Diaconis and Bradley Efron explained the bootstrap to the readers of *Scientific American* with [15 law schools](https://jhanley.biostat.mcgill.ca/bios601/Mean-Quantile/EfronDiaconisBootstrap.pdf). For each school they had the average admission test score (LSAT) and the average undergraduate grade of the students who started in 1973. The correlation between the two was `{python} f"{r_law:.3f}"`. But how much can you trust a correlation from 15 points?
+
+Imagine, they wrote, that you copy each school a billion times, shuffle all 15 billion copies, and draw new samples of 15. That's drawing with replacement. They let a computer do it 1,000 times, and 68% of the correlations landed between 0.654 and 0.908, an interval 0.254 wide.
+
+Then comes the good part. There were only 82 law schools in the country, and the data existed for all of them. The correlation for all 82 was 0.761. And when they drew samples of 15 from the real list, the middle 68% of the correlations covered a width of 0.270. **The bootstrap had guessed that width from 15 schools alone.**
+
+I ran it again with their 15 schools and `{python} f"{B:,}"` resamples. The middle 68% goes from `{python} f"{law_lo:.2f}"` to `{python} f"{law_hi:.2f}"`. On a laptop today, that takes about a second.
+
+**About the name.** To pull yourself up by your own bootstraps is to do the impossible without outside help. Efron introduced the method in [a 1979 paper](https://sites.stat.washington.edu/courses/stat527/s13/readings/ann_stat1979.pdf), and thanked the friends who had suggested more colourful names: Swiss Army Knife, Meat Axe, Swan-Dive and Jack-Rabbit. His own favourite was the Shotgun, which, paraphrasing the statistician John Tukey, "can blow the head off any problem if the statistician can stand the resulting mess".
+
+## The math
+
+**The idea.** You want to know how much an estimate $\hat\theta$ varies over samples from the true population F. You don't have F, so you plug in your sample $\hat F$, where each of the n observed values has probability 1/n.
+
+**Bootstrap standard error.** Compute the statistic on B resamples and take the standard deviation:
+
+$$
+\widehat{\operatorname{SE}} = \sqrt{\frac{1}{B-1}\sum_{b=1}^{B}\big(\hat\theta^*_b - \bar\theta^*\big)^2}
+$$
+
+::: {.eq-say}
+The star means "from a resample". The standard error is the standard deviation of the resampled results around their own average.
+:::
+
+Don't divide by √n or √B afterwards. Each $\hat\theta^*_b$ already comes from n values, so this spread *is* the standard error.
+
+**Percentile interval.** Sort the B results and cut off 2.5% at each end:
+
+$$
+\big[\hat\theta^*_{(2.5\%)},\ \hat\theta^*_{(97.5\%)}\big]
+$$
+
+::: {.eq-say}
+The middle 95% of the resampled results.
+:::
+
+It's the simplest interval and a fine start with plenty of data. With skewed data or small samples, the **BCa** interval corrects for bias and skew, and it's the default in `scipy.stats.bootstrap`. It helps, but it can't replace missing data either.
+
+**Who gets left out.** The chance that one particular row is missed in all n draws:
+
+$$
+\Big(1 - \frac{1}{n}\Big)^n \approx e^{-1} \approx 0.37
+$$
+
+::: {.eq-say}
+Each draw misses the row with probability 1 minus 1/n. Missing it n times in a row has a probability of about 37%.
+:::
+
+So a resample contains about `{python} pct(uniq)` of the distinct rows, and some of them more than once. The number of times each row appears is approximately [Poisson](../distributions/poisson.qmd) with mean 1, which is exactly the shortcut from the Google post.
+
+### Why averaging trees works
+
+If each tree's prediction has variance σ², and any two trees have correlation ρ, the average of B trees has variance
+
+$$
+\operatorname{Var} = \rho\,\sigma^2 + \frac{1-\rho}{B}\,\sigma^2
+$$
+
+::: {.eq-say}
+More trees shrink the second part toward zero. The first part stays, however many trees you add.
+:::
+
+It's the formula for correlated values from [Detour No. 9](expectation-variance.qmd), written differently. Bagging takes care of the second term. To shrink the first one, the trees have to be less alike, and that's why a random forest hides some features at every split. It also explains why adding more trees to a forest doesn't make it overfit: you only get closer to that floor.
+
+**Permutation p-value.** Shuffle the labels B times and count how often the shuffled difference is at least as large as the real one:
+
+$$
+p = \frac{1 + \#\{|d^*_b| \ge |d|\}}{1 + B}
+$$
+
+::: {.eq-say}
+The share of shuffles that look at least as extreme as your data. The extra 1 counts your real result as one of the possible shuffles, so p is never exactly zero.
+:::
+
+## Play with it
+
+Here are ten payments. Draw a resample and see which ones come up twice and which ones sit out. Then do it a thousand times.
+
+```{=html}
+<div class="cp-play">
+  <div class="cp-controls">
+    <label for="rb-stat">What do you want to know?
+      <select id="rb-stat"><option value="mean">The average</option><option value="median">The median</option><option value="max">The largest payment</option></select></label>
+  </div>
+  <div class="rb-btns"><button type="button" class="ev-go" id="rb-one">Resample once</button><button type="button" class="ev-go rb-alt" id="rb-many">Resample 1,000 times</button><button type="button" class="ev-go rb-plain" id="rb-reset">Start over</button></div>
+  <div class="rb-coins rb-play" id="rb-tokens"></div>
+  <p class="rb-last" id="rb-last" aria-live="polite"></p>
+  <canvas id="rb-c" role="img"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-hit"></i>middle 95% of the resamples</span>
+    <span><i class="cp-key cp-ok"></i>the rest</span>
+    <span><i class="cp-key cp-false"></i>your original sample</span>
+  </div>
+  <p class="cp-read" id="rb-t"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("rb-" + id);
+  const DATA = [5, 8, 12, 15, 18, 22, 30, 45, 75, 170], N = DATA.length;
+  let counts, res = [];
+  const fns = {
+    mean: a => a.reduce((s, v) => s + v, 0) / a.length,
+    median: a => { const s = [...a].sort((x, y) => x - y); return (s[N / 2 - 1] + s[N / 2]) / 2; },
+    max: a => Math.max(...a)
+  };
+  const names = { mean: "average", median: "median", max: "largest payment" };
+  const spec = { mean: [0, 120, 5], median: [0, 80, 4], max: [0, 180, 10] };
+  const eur = x => "€" + (Number.isInteger(x) ? x : x.toFixed(1));
+  const stat = () => $("stat").value;
+  // keep the resamples themselves, so that changing the statistic reuses them
+  function one() {
+    counts = Array(N).fill(0); const a = [];
+    for (let i = 0; i < N; i++) { const k = Math.floor(Math.random() * N); counts[k]++; a.push(DATA[k]); }
+    res.push(a);
+  }
+  function tokens() {
+    $("tokens").innerHTML = DATA.map((v, i) => {
+      const c = counts ? counts[i] : 1;
+      return `<i class="${c === 0 ? "rb-out" : c > 1 ? "rb-again" : ""}">€${v}${c > 1 ? `<b>×${c}</b>` : ""}</i>`;
+    }).join("");
+    if (!counts) { $("last").innerHTML = `Your sample. The ${names[stat()]} is <b>${eur(fns[stat()](DATA))}</b>.`; return; }
+    const out = counts.filter(c => !c).length;
+    $("last").innerHTML = `Latest resample: ${out} payment${out === 1 ? "" : "s"} left out. The ${names[stat()]} is <b>${eur(fns[stat()](res[res.length - 1]))}</b>.`;
+  }
+  function draw() {
+    tokens();
+    const vals = res.map(fns[stat()]).sort((a, b) => a - b), [lo, hi, step] = spec[stat()], k = Math.round((hi - lo) / step);
+    const q = p => vals[Math.min(vals.length - 1, Math.max(0, Math.round(p * (vals.length - 1))))];
+    const enough = vals.length >= 100, a = enough ? q(.025) : -1, b = enough ? q(.975) : 1e9;
+    const bins = Array.from({ length: k }, () => [0, 0]);
+    vals.forEach(v => bins[Math.min(k - 1, Math.floor((v - lo) / step))][v >= a && v <= b ? 0 : 1]++);
+    const c = $("c"), w = c.clientWidth, h = 260, dpr = window.devicePixelRatio || 1;
+    c.style.height = h + "px"; c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const L = 10, R = 14, T = 26, B = 42, top = Math.max(5, ...bins.map(x => x[0] + x[1]));
+    const X = v => L + (v - lo) / (hi - lo) * (w - L - R), H = v => v / top * (h - T - B);
+    bins.forEach(([i, o], j) => {
+      const x = X(lo + j * step) + 1, bw = X(lo + (j + 1) * step) - X(lo + j * step) - 2;
+      g.fillStyle = "#ff6b1a"; g.fillRect(x, h - B - H(i), bw, H(i));
+      g.fillStyle = "#dccdb3"; g.fillRect(x, h - B - H(i + o), bw, H(o));
+    });
+    g.strokeStyle = g.fillStyle = "#161310"; g.lineWidth = 2; g.beginPath(); g.moveTo(L, h - B); g.lineTo(w - R, h - B); g.stroke();
+    g.font = "700 13px Nunito, sans-serif"; g.textBaseline = "top"; g.textAlign = "center";
+    for (let v = lo; v <= hi; v += (hi - lo) / 4) { g.textAlign = v === lo ? "left" : v === hi ? "right" : "center"; g.fillText("€" + v, X(v), h - B + 6); }
+    g.textAlign = "center"; g.fillText(names[stat()] + " of each resample", (L + w - R) / 2, h - 16);
+    const s = fns[stat()](DATA); g.strokeStyle = "#1f4fd8"; g.lineWidth = 3; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(X(s), T - 6); g.lineTo(X(s), h - B); g.stroke(); g.setLineDash([]);
+    let t = "No resamples yet. Press a button.";
+    if (vals.length && !enough) t = `<b>${vals.length}</b> resample${vals.length === 1 ? "" : "s"} so far. Collect at least 100 to see an interval.`;
+    if (enough) {
+      t = `After <b>${vals.length.toLocaleString("en-GB")}</b> resamples, the middle 95% runs from <b>${eur(a)}</b> to <b>${eur(b)}</b>.`;
+      if (stat() === "max") t += ` But <b>${Math.round(100 * vals.filter(v => v === 170).length / vals.length)}%</b> of them gave exactly €170, and none can ever give more. The bootstrap doesn't work for a maximum.`;
+    }
+    $("t").innerHTML = t; c.setAttribute("aria-label", "Histogram of resampled results. " + $("t").textContent);
+  }
+  $("one").addEventListener("click", () => { one(); draw(); });
+  $("many").addEventListener("click", () => { if (res.length > 50000) res = []; for (let i = 0; i < 1000; i++) one(); draw(); });
+  $("reset").addEventListener("click", () => { res = []; counts = null; draw(); });
+  $("stat").addEventListener("change", draw);
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+**Things to try**
+
+- Press "Resample once" a few times and watch the €170 payment. The average jumps each time it's drawn twice or left out.
+- Collect 1,000 resamples, then switch between the average and the median. Same resamples, very different widths.
+- Press "Resample 1,000 times" again and again. The histogram gets smoother, but the interval doesn't get narrower. Only more *payments* would do that.
+- Switch to the largest payment and see the bootstrap fail.
+
+## How to check if you can trust your bootstrap
+
+::: {.callout-important icon="false"}
+## 🔍 The bootstrap checklist
+
+**1. Ask how the sample was collected.** If it missed a group of customers, every resample misses them too.
+
+**2. Find the independent unit.** Customers, stores, days? Resample *that*, and bring all its rows along.
+
+**3. Repeat the whole analysis on each resample.** If you picked features, filled gaps or tuned settings on the original data, do it again inside the loop.
+
+**4. Plot the results.** A smooth hump is good. A few separate spikes mean that a handful of values decide everything, and the interval isn't reliable.
+
+**5. Compare with a formula when there is one.** For an average, the bootstrap standard error should be close to s/√n.
+
+**6. Be careful with small samples, heavy tails and extremes.** For a maximum or a 99.9th percentile, the bootstrap is the wrong tool.
+
+**7. Set the seed and use enough resamples.** Run it twice with different seeds. If the answer changes in a way that matters, add more resamples.
+:::
+
+First, the whole recipe in a few lines, and the same thing in SciPy:
+
+```{python}
+#| echo: true
+#| code-fold: false
+rng = np.random.default_rng(15)
+
+# by hand: 10,000 resamples of the 200 payments
+medians = [np.median(rng.choice(pay, size=len(pay), replace=True))
+           for _ in range(10_000)]
+low, high = np.percentile(medians, [2.5, 97.5])
+print(f"by hand: {low:.1f} to {high:.1f}")
+
+# SciPy, with the BCa interval
+res = stats.bootstrap((pay,), np.median, rng=rng)
+ci = res.confidence_interval
+print(f"SciPy:   {ci.low:.1f} to {ci.high:.1f}")
+```
+
+Now check 2, with the 50 customers from [Detour No. 9](expectation-variance.qmd). Each one made 200 payments, and some customers simply spend more than others:
+
+```{python}
+#| echo: true
+#| code-fold: false
+rng = np.random.default_rng(9)
+level = rng.normal(40, 15, 50)          # each customer's average
+spend = level[:, None] + rng.normal(0, 20, (50, 200))
+
+rows, people = [], []
+for _ in range(2_000):
+    # wrong: pretend we have 10,000 independent rows
+    rows.append(rng.choice(spend.ravel(), spend.size).mean())
+    # right: draw 50 customers, keep all their payments
+    people.append(spend[rng.integers(0, 50, 50)].mean())
+
+print(f"SE, resampling rows:      {np.std(rows):.2f}")
+print(f"SE, resampling customers: {np.std(people):.2f}")
+```
+
+```{python}
+#| label: ratio
+ratio = np.std(people) / np.std(rows)
+```
+
+Resampling customers gives a standard error about `{python} f"{ratio:.0f}"` times larger, and that's the honest one. The bootstrap is happy to give you a precise wrong answer if you resample the wrong thing.
+
+## Where this leads
+
+```{mermaid}
+flowchart TB
+  EV["Expectation and variance:<br/>how much can I trust an average?"] -->|no formula for<br/>your number?| B((Bootstrap))
+  B -->|cut off 2.5%<br/>at each end| CI[Confidence intervals]
+  B -->|train a model on<br/>each resample| RF[Bagging and<br/>random forests]
+  B -->|resample the<br/>test set| ME[Comparing models]
+  click EV "expectation-variance.html"
+```
+
+If you haven't taken it yet, [Detour No. 9](expectation-variance.qmd) is the natural first stop: it's where the standard error comes from.
+
+## Watch and read
+
+- [Bootstrapping Main Ideas!!!](https://www.youtube.com/watch?v=Xz0x-8-cgaQ) by StatQuest: the recipe, drawn step by step.
+- [Machine Learning Fundamentals: Cross Validation](https://www.youtube.com/watch?v=fSytzGwwBVw) by StatQuest: folds, and how to use them to compare models.
+- [Random Forests Part 1](https://www.youtube.com/watch?v=J4Wdy0Wc_xQ) by StatQuest: bootstrap samples, random features and out-of-bag error.
+- [Computer-Intensive Methods in Statistics](https://jhanley.biostat.mcgill.ca/bios601/Mean-Quantile/EfronDiaconisBootstrap.pdf) by Persi Diaconis and Bradley Efron (*Scientific American*, 1983): the law schools, and a medical model that was shakier than it looked. When its variable selection was repeated on resamples, no single variable was picked in even 60% of them. If you read one thing from this list, make it this one.
+- [What Teachers Should Know about the Bootstrap](https://www.arxiv.org/abs/1411.5279) by Tim Hesterberg: when it works, when it doesn't, and how many resamples you need.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+I trained a model on pure noise and got `{python} pct(leak)` accuracy.
+
+100 rows, 5,000 random features, labels that mean nothing. The honest answer is 50%.
+
+I even used cross-validation. My mistake came one step earlier: I picked the 20 best features using *all* the rows, and only then split into folds. So the test data had already helped choose the features.
+
+With the selection moved inside each fold, accuracy dropped to `{python} pct(honest)`.
+
+Cross-validation only protects you from what happens *inside* the loop:
+
+→ feature selection goes inside\
+→ scaling and filling gaps go inside\
+→ oversampling goes inside
+
+If a step looks at the data, it belongs in the loop.
+:::

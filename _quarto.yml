@@ -58,6 +58,10 @@ website:
           contents:
             - text: "No. 9 · Expectation and variance"
               href: statistics/expectation-variance.qmd
+        - section: "Resampling"
+          contents:
+            - text: "No. 15 · Resampling and bootstrapping"
+              href: statistics/resampling-bootstrap.qmd
     - title: "Model Detours"
       contents:
         - text: "All model detours"

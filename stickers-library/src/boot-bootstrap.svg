@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 500" width="560" height="500">
+<defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="15" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<!-- ground shadow, with a gap: the boot is in the air -->
+<ellipse cx="292" cy="474" rx="150" ry="13" fill="#1a1a1a" opacity=".28"/>
+<!-- lift lines -->
+<path d="M176,428 v22 M232,434 v22 M352,434 v22 M420,428 v22" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<!-- pull straps -->
+<path d="M150,128 V62 q0,-24 22,-24 q22,0 22,24 V128" fill="none" stroke="#1a1a1a" stroke-width="30"/>
+<path d="M150,128 V62 q0,-24 22,-24 q22,0 22,24 V128" fill="none" stroke="#1f4fd8" stroke-width="15"/>
+<path d="M312,128 V62 q0,-24 22,-24 q22,0 22,24 V128" fill="none" stroke="#1a1a1a" stroke-width="30"/>
+<path d="M312,128 V62 q0,-24 22,-24 q22,0 22,24 V128" fill="none" stroke="#1f4fd8" stroke-width="15"/>
+<!-- boot -->
+<path d="M136,108 H370 L360,272 C372,304 448,300 474,342 Q486,362 482,384 H148 Q140,300 136,108 Z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M132,104 H374 V140 H132 Z" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M164,164 L172,290" stroke="#ffb56b" stroke-width="9" fill="none"/>
+<path d="M392,312 q-22,20 -18,68" stroke="#1a1a1a" stroke-width="6" stroke-dasharray="2 14" fill="none"/>
+<!-- sole and heel -->
+<path d="M144,382 H488 Q490,408 470,408 H244 L236,424 H146 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="8"/>
+<!-- face -->
+<ellipse cx="226" cy="212" rx="21" ry="27" fill="#1a1a1a"/><ellipse cx="290" cy="212" rx="21" ry="27" fill="#1a1a1a"/>
+<circle cx="234" cy="202" r="8" fill="#fff"/><circle cx="298" cy="202" r="8" fill="#fff"/>
+<path d="M204,172 q16,-12 34,-3 M278,169 q18,-9 34,3" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<path d="M234,258 q24,28 48,0 z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+<ellipse cx="196" cy="250" rx="12" ry="8" fill="#ffb56b"/><ellipse cx="320" cy="250" rx="12" ry="8" fill="#ffb56b"/>
+<!-- arms, pulling its own straps -->
+<path d="M142,250 C60,240 52,110 142,58" stroke="#1a1a1a" stroke-width="9" fill="none"/>
+<path d="M362,250 C446,240 454,110 364,58" stroke="#1a1a1a" stroke-width="9" fill="none"/>
+<circle cx="150" cy="54" r="15" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/><circle cx="356" cy="54" r="15" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+</g></svg>

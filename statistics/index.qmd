@@ -23,6 +23,7 @@ These detours are my way back to the tools that answer that: what a p-value actu
 | Your question | Detour |
 |---|---|
 | How much can I trust this average? Do I need the standard deviation or the standard error? | [No. 9: Expectation and Variance](expectation-variance.qmd) |
+| How sure am I of a number that has no formula, like a median or a model score? And what does a random forest do with my rows? | [No. 15: Resampling and Bootstrapping](resampling-bootstrap.qmd) |
 
 ## Coming up
 
