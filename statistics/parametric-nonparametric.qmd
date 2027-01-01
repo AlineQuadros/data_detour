@@ -475,26 +475,24 @@ When the assumption is right, the line wins at every size. When it's wrong, the 
 
 ```{mermaid}
 flowchart TB
-  Q{Is it about averages<br/>or totals, like revenue?} -->|yes| M{Lots of independent<br/>observations?}
-  Q -->|no| W{What then?}
-  W -->|which group tends<br/>to be higher| R["Rank test:<br/>Mann-Whitney"]
-  W -->|medians or<br/>percentiles| BQ["Bootstrap<br/>the median"]
+  Q([Which group tends<br/>to be higher?]) -->|yes, that's<br/>my question| R["Rank test:<br/>Mann-Whitney"]
+  Q -->|no| W([Medians or<br/>percentiles?])
+  W -->|yes| BQ["Bootstrap<br/>the median"]
+  W -->|no, averages<br/>or totals| M([Lots of data, or<br/>roughly symmetric?])
   M -->|yes| T["Welch's t-test,<br/>bootstrap as a check"]
-  M -->|no| K{Very skewed?}
-  K -->|no| T2[Welch's t-test]
-  K -->|yes| S["Collect more data, or<br/>model the skew, for<br/>example as log-normal"]
+  M -->|no| S["Collect more data, or<br/>model the skew, for<br/>example as log-normal"]
 ```
 
 **For a model, start from what you know and how much data you have:**
 
 ```{mermaid}
 flowchart TB
-  A{Do you have a good reason<br/>to believe in a shape?} -->|yes| B["Parametric model,<br/>then check the residuals"]
-  A -->|no| C{Plenty of data for<br/>the number of features?}
-  C -->|no| D["Simple parametric model:<br/>its assumptions keep it stable"]
-  C -->|yes| E{Will you predict outside<br/>the range you trained on?}
-  E -->|yes| F["A model with an explicit<br/>trend, maybe with trees<br/>on what is left over"]
-  E -->|no| G["Trees or boosting, with a<br/>simple model as baseline"]
+  A([A good reason to<br/>believe in a shape?]) -->|yes| B["Parametric model,<br/>then check the<br/>residuals"]
+  A -->|no| C([Plenty of data for the<br/>number of features?])
+  C -->|no| D["Simple parametric<br/>model: assumptions<br/>keep it stable"]
+  C -->|yes| E([Predicting outside the<br/>range you trained on?])
+  E -->|yes| F["A model with a trend,<br/>maybe with trees on<br/>what is left over"]
+  E -->|no| G["Trees or boosting, with<br/>a simple baseline"]
 ```
 
 ### The forecast that stopped growing
