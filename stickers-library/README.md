@@ -14,6 +14,7 @@ Cut from Aline's mascot sheets. Transparent PNGs, designed to sit on the cream i
 | ram-t.png | t-distribution | The Small-Sample Guide |
 | penguin-bernoulli.png | Bernoulli | The Yes-or-No Specialist |
 | peacock-lognormal.png | Log-normal | The Multiplier. Its tail's outline is a real log-normal curve: steep rise, long fan to the right. |
+| puffer-negbinomial.png | Negative Binomial | The Poisson, Puffed Up. The Poisson fish's cousin: same average, more variance. |
 | magnifier-conditional.png | Conditional probability | The World Shrinker. Zooms in on the cases that match what you know. |
 
 Caption fixes for when these are used on pages:
@@ -24,4 +25,4 @@ Caption fixes for when these are used on pages:
 
 The magnifying glass is hand-written SVG (src/magnifier-conditional.svg), rendered to PNG the same way as the peacock.
 
-The peacock was drawn as code rather than cut from a sheet. Its source is in src/: edit peacock-lognormal.py, run it to write the SVG, and render the SVG to PNG (any browser screenshot with a transparent background works).
+The peacock and the pufferfish were drawn as code rather than cut from a sheet. The sources are in src/: edit peacock-lognormal.py or puffer-negbinomial.py, run it to write the SVG, and render the SVG to PNG (any browser screenshot with a transparent background works).

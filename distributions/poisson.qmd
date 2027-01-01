@@ -369,7 +369,7 @@ print("alpha:", nb.params[-1], " AIC Poisson vs NB:", pois.aic, nb.aic)
 
 **What to do about it:**
 
-- Switch to a **Negative Binomial**. It's a Poisson whose rate is itself random (Gamma-distributed), and it adds one parameter for the extra variance: $\text{Var} = \mu + \mu^2 / r$ (statsmodels calls $1/r$ "alpha").
+- Switch to a **[Negative Binomial](negative-binomial.qmd)**. It's a Poisson whose rate is itself random (Gamma-distributed), and it adds one parameter for the extra variance: $\text{Var} = \mu + \mu^2 / r$ (statsmodels calls $1/r$ "alpha").
 - Let λ vary with covariates (hour of day, day of week, merchant) through Poisson or NB regression.
 - Use a **zero-inflated** model when there are too many zeros.
 - And the rare opposite: **variance < mean** (underdispersion) happens when events are more regular than random, like scheduled batch payments. Poisson intervals will then be too *wide*.
@@ -459,6 +459,7 @@ flowchart LR
   click Bin "binomial.html"
   click B "bernoulli.html"
   click N "normal.html"
+  click NB "negative-binomial.html"
 ```
 
 ## Watch and read

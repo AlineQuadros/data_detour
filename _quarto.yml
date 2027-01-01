@@ -44,6 +44,8 @@ website:
               href: distributions/binomial.qmd
             - text: "No. 1 · Poisson"
               href: distributions/poisson.qmd
+            - text: "No. 7 · Negative Binomial"
+              href: distributions/negative-binomial.qmd
             - text: "No. 4 · Normal"
               href: distributions/normal.qmd
             - text: "No. 5 · Log-normal"

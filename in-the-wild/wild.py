@@ -5,7 +5,7 @@ import yaml
 
 HERE = Path(__file__).parent
 EXAMPLES = yaml.safe_load((HERE / "examples.yml").read_text())
-ALL_DISTS = ["Poisson", "Binomial", "Bernoulli", "Normal", "Log-normal",
+ALL_DISTS = ["Poisson", "Negative Binomial", "Binomial", "Bernoulli", "Normal", "Log-normal",
              "Exponential", "Uniform", "Chi-squared", "t"]
 e = html.escape
 

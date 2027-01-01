@@ -156,7 +156,7 @@ The Binomial's weak spot is **independence**. When tries move together, the aver
 **Beginner mistakes**
 
 - **Sampling without replacement from a small pool.** Auditing 50 of a merchant's 200 transactions isn't Binomial, because each draw changes what's left. Use the **Hypergeometric**. It only matters when the sample is a big chunk of the pool (more than about 10%).
-- **Counting until the first success.** "How many calls until a customer agrees?" has no fixed n. That's a **Geometric** distribution (or a **Negative Binomial** for the r-th success).
+- **Counting until the first success.** "How many calls until a customer agrees?" has no fixed n. That's a **Geometric** distribution (or a **[Negative Binomial](negative-binomial.qmd)** for the r-th success).
 - **Counting users twice.** Sessions, clicks and transactions from the same person aren't independent tries. Aggregate to the unit you randomised on.
 - **Using the Wald interval near 0 or 1.** See the next section.
 
@@ -294,7 +294,7 @@ plt.tight_layout(); plt.show()
 
 **What to do about it.**
 
-- **Beta-Binomial**: lets p itself vary according to a Beta distribution. It's the Binomial's version of the Negative Binomial.
+- **Beta-Binomial**: lets p itself vary according to a Beta distribution. It's the Binomial's version of the [Negative Binomial](negative-binomial.qmd).
 - **Logistic regression with covariates**: explain *why* p varies (segment, channel, macro conditions).
 - **Mixed models or cluster-robust standard errors**: for repeated tries from the same user, branch or merchant.
 - In credit risk, portfolio models such as the Vasicek one-factor model build correlation in explicitly.

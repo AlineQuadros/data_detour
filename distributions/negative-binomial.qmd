@@ -1,0 +1,486 @@
+---
+title: "Detour No. 7: The Negative Binomial Distribution"
+subtitle: "The Poisson, puffed up: what counts look like when not everyone is average."
+description: "Negative Binomial distribution: intuition, bursty counts, A/B tests on counts, the r vs alpha trap, personal forecasts, how to check the fit, and the math."
+image: stickers/puffer-negbinomial.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+
+# Support contacts per customer per month: mean 2, variance 10
+mu, var = 2, 10
+r = mu**2 / (var - mu)                 # 0.5
+p = r / (r + mu)                       # 0.2
+nb = stats.nbinom(r, p)
+pois = stats.poisson(mu)
+idx = var / mu                         # variance / mean
+
+nb0, po0 = nb.pmf(0), pois.pmf(0)
+nb10, po10 = nb.sf(9), pois.sf(9)      # 10 or more contacts
+N = 10_000                             # customers
+
+def top_share(dist, q):
+    """Share of all contacts made by the busiest fraction q of customers."""
+    left, tot = q, 0.0
+    for k in range(400, 0, -1):
+        m = min(dist.pmf(k), left); tot += m * k; left -= m
+        if left <= 0: break
+    return tot / dist.mean()
+nb_top, po_top = top_share(nb, .1), top_share(pois, .1)
+
+# A/B test that assumes Poisson noise, when the data is this Negative Binomial
+fpr = 2 * stats.norm.sf(1.96 / np.sqrt(idx))
+
+# Forecast for next month given k contacts this month (Gamma rates, stable over time)
+def nxt(k): return (r + k) * mu / (r + mu)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+_k = np.arange(0, 13)
+_pm = nb.pmf(_k); _mx = _pm.max()
+_bars = "".join(
+    f'<div class="ig-bar{" ig-top" if k == 0 else ""}" style="height:{100*v/_mx:.1f}%" title="P(X={k}) = {v:.3f}"><span>{k}</span></div>'
+    for k, v in zip(_k, _pm))
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Probability Detours · Detour No. 7</div>
+      <div class="ig-name ig-name-long">Negative Binomial</div>
+      <div class="ig-sub">distribution</div>
+      <div class="ig-tag">The Poisson, puffed up</div>
+      <p class="ig-q">How many events, when some people have far more than others?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/puffer-negbinomial.png" alt="Cartoon pufferfish in glasses, puffed up and covered in spikes, next to a burst of bubbles">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">The question</div>
+      <p>Counts that are <b>lumpy</b>: support contacts per customer, sales per product, fraud per merchant, purchases per shopper.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">Two knobs</div>
+      <div class="ig-knobs">μ <small>&amp;</small> r</div>
+      <p><b>μ</b> is the average. <b>r</b> sets how alike everyone is. <b>Small r means very uneven</b>, and a huge r takes you back to the Poisson.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The fingerprint</div>
+      <div class="ig-eq">variance = <span class="ig-l">μ + μ²/r</span></div>
+      <p>Always bigger than the mean. The extra part, μ²/r, is how much people differ.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">The shape when <span class="ig-l">μ</span> = {mu} and <span class="ig-l">r</span> = {r}</div>
+      <div class="ig-chart">{_bars}</div>
+      <p>The average is {mu}, yet <b>{pct(nb0)}</b> of customers have zero, and the busiest 10% make <b>{pct(nb_top)}</b> of all contacts.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">The superpower</div>
+      <p>It knows people differ, so it can make a <b>personal forecast</b>: how much of a busy month was the customer, and how much was luck.</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>Every library names the second knob differently. In statsmodels, <b>alpha is 1/r</b>. In PyMC, <b>alpha is r</b>. Mix them up and you get the opposite of what you meant.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+Your `{python} f"{N:,}"` customers contact support **`{python} mu` times a month** on average. How many never contact you at all?
+If everyone were average, Poisson says **`{python} pct(po0)`**. With the lumpy counts real customers produce, it can be **`{python} pct(nb0)`**, while the busiest 10% make **`{python} pct(nb_top)` of all contacts**.
+And an A/B test that assumes Poisson noise on this data will announce a fake winner **`{python} pct(fpr)` of the time**, not 5%.
+:::
+
+## The intuition
+
+> **The Negative Binomial is a Poisson where everyone has their own rate.** Mix people with low rates and people with high rates, count their events, and the counts spread out far more than a Poisson allows.
+
+The [Poisson](poisson.qmd) has one knob, λ, and assumes it's the same for everybody. But one customer barely opens the app, while another contacts you every other day. "Two contacts a month on average" describes neither of them.
+
+So give each customer their own λ. Some are close to 0, some are 15. The Negative Binomial is what you see when you count everyone's contacts together. Its second knob, **r**, says how alike the customers are:
+
+- **r is large:** everyone has nearly the same rate, and you're back to a Poisson.
+- **r is small:** a few heavy users and a crowd of silent ones.
+
+You may have met it in school with a different definition: *how many failures until the r-th success?* Same formula, different story. Both are [below](#the-story-behind-it), but at work it's nearly always the lumpy counts you want.
+
+```{mermaid}
+flowchart TB
+  A{What are<br/>you counting?} -->|successes in<br/>n tries| Bin[Binomial]
+  A -->|tries until the<br/>r-th success| NB1[Negative Binomial ✓<br/>textbook version]
+  A -->|events| V{Variance well<br/>above the mean?}
+  V -->|no| P[Poisson]
+  V -->|yes| C{Still, after known<br/>differences?}
+  C -->|no| PR[Poisson regression]
+  C -->|yes| NB2[Negative Binomial ✓<br/>everyday version]
+```
+
+## On the job
+
+- **Customer behaviour.** Support contacts, logins, purchases or card payments per customer. A few people do a lot, most do little, and the Negative Binomial has been the standard model for repeat buying since the 1950s.
+- **Demand forecasting.** Units sold per product per day, especially slow-moving products. You don't stock for the average, you stock for the 95th percentile, and a Poisson puts that in the wrong place.
+- **Fraud and risk counts.** Fraud cases per merchant, chargebacks per customer, operational losses per branch. Comparing merchants with a Poisson makes ordinary bad luck look like a bad merchant.
+- **A/B tests on counts.** Tickets per user, sessions per user, errors per device. The spread between users decides how big your sample has to be.
+- **Regression on counts.** Negative Binomial regression is Poisson regression plus one extra parameter. The coefficients read the same way, as multipliers on the expected count, and the standard errors make room for the extra spread.
+
+{{< include _in-the-wild/negative-binomial.md >}}
+
+::: {.callout-warning}
+## What happens if you pick the wrong distribution?
+Here's the same average of `{python} mu` contacts a month, with Poisson assumed and Negative Binomial true (variance `{python} var`).
+
+| The choice | What goes wrong |
+|---|---|
+| **Poisson to find unusual customers** | You expect `{python} f"{N*po10:.1f}"` customers in `{python} f"{N:,}"` with 10 or more contacts. You find about `{python} f"{N*nb10:.0f}"`, and someone opens an investigation into perfectly normal heavy users. |
+| **Poisson noise in an A/B test** | The standard error is `{python} f"{np.sqrt(idx):.1f}"`× too small. Two identical groups look "significantly different" `{python} pct(fpr)` of the time instead of 5%. |
+| **Poisson to plan the sample size** | You need `{python} f"{idx:.0f}"`× as many customers for the same precision. The test ends with a shrug, after everyone waited for it. |
+| **Poisson for next month's forecast** | It predicts `{python} mu` contacts for everybody: too many for the silent ones, far too few for the heavy users. See [the personal forecast](#the-personal-forecast). |
+| **Negative Binomial when the cause is known** | If the extra spread is just weekday vs weekend, or small vs large merchants, the model swallows it as "noise". You lose an explanation you could have put in the model. |
+| **Negative Binomial when Poisson was fine** | Little harm. The fit drifts towards a very large r, and the two give nearly the same answers. |
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"Something in it is negative."** Nothing is. The counts are 0, 1, 2 and up. The name comes from algebra: the probabilities are the terms of a binomial expansion with a *negative* exponent, (1 − q)^−r^.
+- **"It's a kind of Binomial, so I need a number of tries."** A Binomial fixes the tries and counts the successes. This one has no upper limit. Their variances sit on opposite sides too: Binomial below its mean, Negative Binomial above it.
+- **"r has to be a whole number."** Only in the "r-th success" story. As a measure of how alike people are, r can be any positive number. Here it's `{python} r`.
+- **"Lots of zeros means I need a zero-inflated model."** Not necessarily. This Negative Binomial gives `{python} pct(nb0)` zeros with an average of `{python} mu`, and nothing was inflated. Try it before you add a special process for zeros.
+- **"It fits, so my customers must differ."** Careful. You get the same counts if everyone starts out identical but each contact makes the next one more likely. One snapshot of counts can't tell **differences between people** from **events that trigger more events**. You need to follow the same customers over time.
+
+**Beginner mistakes**
+
+- **Mixing up r and alpha.** The most expensive mistake on this page. See [the translation table](#the-knob-with-five-names).
+- **Letting statsmodels pick alpha = 1 for you.** A `sm.GLM` with `families.NegativeBinomial()` does *not* estimate the spread. It fixes alpha at 1. Use `sm.NegativeBinomial(y, X).fit()`, which estimates it.
+- **Forgetting which thing is being counted.** SciPy counts the *failures* before the r-th success. Many textbooks count all the *tries*. They differ by exactly r, so check before you copy a formula.
+- **Using it to fix repeated measurements.** Twelve monthly rows per customer aren't twelve independent customers. A Negative Binomial widens the spread of each row, but it doesn't know that rows belong together. You still need clustered standard errors or a random effect per customer.
+- **Trusting r from a small sample.** r is estimated from the spread, and the spread depends on a few extreme customers. With 50 of them, r can be off by a lot. Look at its confidence interval.
+
+## The story behind it
+
+Two different stories lead to the same formula.
+
+**Story 1: everyone has their own rate.** Each customer gets a personal rate λ, drawn from a **Gamma** distribution (positive, right-skewed: many low rates, a few high ones). Then their contacts follow a Poisson with that λ. Count over all customers and you get a Negative Binomial, exactly.
+
+```{python}
+#| label: fig-story
+#| fig-cap: "From personal rates to lumpy counts, for 10,000 simulated customers. Left: each customer's own monthly rate, drawn from a Gamma distribution with mean 2. Right: the contacts they actually made (bars) match the Negative Binomial (dark dots). A Poisson with the same average (blue) misses both the silent customers and the heavy users."
+rng = np.random.default_rng(7)
+rates = rng.gamma(r, mu / r, N)
+y = rng.poisson(rates)                       # this month
+y_next = rng.poisson(rates)                  # next month, same customers
+fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.2))
+ax = axes[0]
+ax.hist(rates, bins=np.arange(0, 12.5, .5), color="#e4572e", alpha=.85)
+ax.axvline(mu, color="#22223b", lw=2, ls="--"); ax.text(mu + .25, ax.get_ylim()[1]*.9, "average rate: 2", fontsize=9)
+ax.set_xlabel("Personal rate λ (contacts per month)"); ax.set_ylabel("Customers"); ax.set_title("Everyone has their own rate…", fontsize=10)
+ax = axes[1]
+ks = np.arange(0, 13)
+ax.bar(ks, [(y == k).sum() for k in ks], color="#e4572e", alpha=.85, label="Simulated customers")
+ax.plot(ks, N * nb.pmf(ks), "o", color="#22223b", ms=5, label="Negative Binomial")
+ax.plot(ks, N * pois.pmf(ks), "s-", color="#1f4fd8", ms=4, lw=1.5, label="Poisson(2)")
+ax.set_xlabel("Contacts this month"); ax.set_title("…so the counts are lumpy", fontsize=10); ax.legend(frameon=False, fontsize=8)
+for a in axes:
+    a.spines[["top", "right"]].set_visible(False); a.set_facecolor("none")
+fig.patch.set_alpha(0); plt.tight_layout(); plt.show()
+```
+
+**Story 2: keep trying until the r-th success.** You call customers until 3 of them agree to an interview, and each call works with probability p. The number of *unsuccessful* calls along the way is Negative Binomial with r = 3. With r = 1 you're waiting for the first yes, and that's the **Geometric** distribution.
+
+Here r is a whole number you choose. In Story 1 it's a dial you estimate. The formula doesn't mind.
+
+```{mermaid}
+flowchart TB
+  G[Each customer draws a<br/>personal rate from a Gamma] --> P[Their events follow a<br/>Poisson with that rate]
+  P --> NB((Negative<br/>Binomial))
+  T[Repeat a yes/no try with<br/>success probability p] --> F[Count the failures before<br/>the r-th success]
+  F --> NB
+```
+
+## The math
+
+Written with the mean μ and the knob r, which is the version you want at work:
+
+$$
+P(X = k) = \frac{\Gamma(k + r)}{k!\;\Gamma(r)} \left(\frac{r}{r+\mu}\right)^{r} \left(\frac{\mu}{r+\mu}\right)^{k}
+$$
+
+::: {.eq-say}
+The probability that the count X equals exactly k, for k = 0, 1, 2 and so on. Γ is the factorial, stretched to work for numbers that aren't whole. Set p = r/(r + μ) and it becomes the textbook version: r successes, each with probability p, and k failures, each with probability 1 − p.
+:::
+
+$$
+\text{Var}(X) = \underbrace{\mu}_{\text{luck}} + \underbrace{\frac{\mu^2}{r}}_{\text{differences between people}}
+$$
+
+::: {.eq-say}
+The variance is the ordinary Poisson randomness, plus the variance of the personal rates.
+:::
+
+::: {style="overflow-x: auto;"}
+| Property | Value | Our customers |
+|---|---|---|
+| Mean | $\mu$ | `{python} mu` |
+| Variance | $\mu + \mu^2/r$ | `{python} mu` + `{python} f"{mu**2/r:.0f}"` = `{python} var` |
+| Variance ÷ mean | $1 + \mu/r$ | `{python} f"{idx:.0f}"` |
+| Chance of zero | $\left(\frac{r}{r+\mu}\right)^r$ | `{python} pct(nb0)` |
+| Most likely value | 0 if r ≤ 1, otherwise $\lfloor \mu (r-1)/r \rfloor$ | `{python} int(nb.pmf(np.arange(50)).argmax())` |
+| r from a mean and variance | $r = \mu^2 / (\text{Var} - \mu)$ | `{python} mu`² ÷ (`{python} var` − `{python} mu`) = `{python} r` |
+| r = 1 | Geometric | |
+| r → ∞ | Poisson(μ) | |
+| Sum of independent ones with the same p | Negative Binomial: the r's add | |
+:::
+
+**Quick mental math:** most of the variance here (`{python} f"{mu**2/r:.0f}"` out of `{python} var`) comes from customers being different, and only `{python} mu` comes from luck. That split is why one number, the average, tells you so little.
+
+::: {.callout-note collapse="true"}
+## Derivation: from Gamma and Poisson to Negative Binomial
+Let $\lambda \sim \text{Gamma}$ with shape $r$ and mean $\mu$, and $X \mid \lambda \sim \text{Poisson}(\lambda)$. Average the Poisson over all possible rates:
+
+$$
+P(X=k) = \int_0^\infty \frac{\lambda^k e^{-\lambda}}{k!}\cdot\frac{(r/\mu)^r}{\Gamma(r)}\lambda^{r-1}e^{-r\lambda/\mu}\,d\lambda
+= \frac{(r/\mu)^r}{k!\,\Gamma(r)}\int_0^\infty \lambda^{k+r-1}e^{-\lambda(1+r/\mu)}\,d\lambda
+$$
+
+The last integral is $\Gamma(k+r)\,/\,(1+r/\mu)^{k+r}$. Tidy up and you get the formula above.
+
+The variance needs no integral, just the law of total variance: $\text{Var}(X) = E[\text{Var}(X\mid\lambda)] + \text{Var}(E[X\mid\lambda]) = E[\lambda] + \text{Var}(\lambda) = \mu + \mu^2/r$.
+:::
+
+### The knob with five names {#the-knob-with-five-names}
+
+Every tool describes the same distribution with a different second parameter. Here's how to get **our** customers (μ = `{python} mu`, r = `{python} r`) in each one:
+
+::: {style="overflow-x: auto;"}
+| Where | You write | The second knob is |
+|---|---|---|
+| SciPy | `stats.nbinom(0.5, 0.2)` | n = r, and p = r/(r + μ) |
+| NumPy | `rng.negative_binomial(0.5, 0.2)` | n = r, and p = r/(r + μ) |
+| statsmodels | `alpha` = 2 | alpha = **1/r** |
+| PyMC | `NegativeBinomial(mu=2, alpha=0.5)` | alpha = **r** |
+| R | `rnbinom(n, size = 0.5, mu = 2)` | size = r (called theta in `MASS::glm.nb`) |
+| Stan | `neg_binomial_2(2, 0.5)` | phi = r |
+:::
+
+Two libraries say "alpha" and mean opposite things. **Simple check:** simulate 100,000 values and look at the variance. If it isn't μ + μ²/r, you have the knob upside down.
+
+## Play with it
+
+Make r small and watch the silent crowd and the heavy users appear while the average stays put. Then push it up to 50 and the puffer deflates back into a Poisson.
+
+```{ojs}
+//| echo: false
+viewof mu7 = Inputs.range([0.5, 10], {value: 2, step: 0.5, label: "Average count μ"})
+viewof r7 = Inputs.range([0.1, 50], {value: 0.5, step: 0.1, transform: Math.log, label: "r (how alike people are)"})
+viewof k7 = Inputs.range([0, 30], {value: 10, step: 1, label: "This customer's count this month"})
+```
+
+```{ojs}
+//| echo: false
+pmf7 = {
+  const q = mu7 / (r7 + mu7), out = [Math.pow(1 - q, r7)];
+  for (let k = 1; k <= 3000; k++) out.push(out[k-1] * (k - 1 + r7) / k * q);
+  return out;
+}
+pois7 = { const out = [Math.exp(-mu7)]; for (let k = 1; k <= 60; k++) out.push(out[k-1] * mu7 / k); return out; }
+top7 = {
+  let left = 0.1, tot = 0;
+  for (let k = 3000; k > 0 && left > 0; k--) { const m = Math.min(pmf7[k], left); tot += m * k; left -= m; }
+  return tot / mu7;
+}
+rows7 = d3.range(0, 26).flatMap(k => [{k, prob: pois7[k], model: "Poisson"}, {k, prob: pmf7[k], model: "Negative Binomial"}])
+Plot.plot({
+  height: 320, marginLeft: 50,
+  x: {label: "Events per customer", tickFormat: k => k % 5 ? "" : k},
+  y: {label: "Probability", percent: true, grid: true},
+  color: {legend: true, domain: ["Poisson", "Negative Binomial"], range: ["#3a6ea5", "#e4572e"]},
+  fx: {label: null, domain: ["Poisson", "Negative Binomial"]},
+  marks: [
+    Plot.barY(rows7, {x: "k", y: "prob", fill: "model", fx: "model", tip: true}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+md`Variance **${(mu7 + mu7 * mu7 / r7).toFixed(1)}**, which is **${(1 + mu7 / r7).toFixed(1)}×** the mean. Customers with zero: **${(100 * pmf7[0]).toFixed(0)}%** (Poisson: ${(100 * pois7[0]).toFixed(0)}%). Share of all events from the busiest 10%: **${(100 * top7).toFixed(0)}%**.
+
+A customer with **${k7}** this month is expected to have **${((r7 + k7) * mu7 / (r7 + mu7)).toFixed(1)}** next month.`
+```
+
+## The personal forecast {#the-personal-forecast}
+
+Here's what the extra knob buys you. A customer contacted you **10 times** this month. How many times will they contact you next month?
+
+- "The average is `{python} mu`, so `{python} mu`" ignores what you just saw.
+- "They did 10, so 10" ignores luck. To get to 10, a customer usually needs a high rate *and* a busy month.
+
+If each customer's rate stays the same from month to month, the Negative Binomial gives a compromise:
+
+$$
+E[\text{next} \mid k] = \frac{\mu}{r+\mu}\,(k + r)
+$$
+
+::: {.eq-say}
+Add r to what you saw, then shrink it. The more alike people are (large r), the harder the forecast is pulled back to the average.
+:::
+
+```{python}
+#| label: nextmonth
+g0, g10 = y == 0, y == 10
+obs0, obs10 = y_next[g0].mean(), y_next[g10].mean()
+```
+
+| This month | Poisson says | NB says | What happened (simulated) |
+|---|---|---|---|
+| 0 contacts | `{python} mu` | `{python} f"{nxt(0):.1f}"` | `{python} f"{obs0:.1f}"` (`{python} f"{g0.sum():,}"` people) |
+| 10 contacts | `{python} mu` | `{python} f"{nxt(10):.1f}"` | `{python} f"{obs10:.1f}"` (`{python} f"{g10.sum():,}"` people) |
+
+Two lessons that save real money:
+
+- **Silent isn't gone.** Customers with zero this month still average `{python} f"{nxt(0):.1f}"` next month.
+- **Your worst list improves by itself.** Call the 10-contact customers, and their average drops to `{python} f"{nxt(10):.1f}"` even if the call did nothing. That's **regression to the mean**. Always keep a control group before you credit the intervention.
+
+This trick of borrowing strength from everyone to judge one person is called **empirical Bayes**. It's the count version of what eBay does with sales rates on the [Binomial page](binomial.qmd).
+
+## How to tell if the Negative Binomial is the right fix
+
+```{python}
+#| label: fit
+import statsmodels.api as sm
+X1 = np.ones((N, 1))
+pf = sm.GLM(y, X1, family=sm.families.Poisson()).fit()
+nf = sm.NegativeBinomial(y, X1).fit(disp=0)
+a_hat = nf.params[-1]; a_lo, a_hi = nf.conf_int()[-1]
+m_hat, v_hat = y.mean(), y.var(ddof=1)
+r_mom = m_hat**2 / (v_hat - m_hat)
+fit_nb = stats.nbinom(1/a_hat, 1/(1 + a_hat*m_hat))
+
+# dispersion index for windows of 1 and 3 months: stable rates vs independent bursts
+q_st = rng.poisson(rates * 3)
+q_bu = nb.rvs((N, 3), random_state=rng).sum(1)
+idx_st, idx_bu = q_st.var(ddof=1)/q_st.mean(), q_bu.var(ddof=1)/q_bu.mean()
+```
+
+::: {.callout-important icon="false"}
+## 🔍 The Negative Binomial checklist
+The [Poisson page](poisson.qmd#how-to-detect-it) shows how to spot overdispersion. This list starts one step later: the variance is too big, so is *this* the right repair? The numbers come from the `{python} f"{N:,}"` simulated customers above.
+
+**1. Explain what you can first.** Add the known causes (hour, weekday, country, merchant size, exposure) to a Poisson regression. If variance ÷ mean of what's left is close to 1, stop there.
+
+**2. Get a quick r by hand.** r ≈ mean² ÷ (variance − mean). Here: `{python} f"{m_hat:.2f}"`² ÷ (`{python} f"{v_hat:.2f}"` − `{python} f"{m_hat:.2f}"`) = **`{python} f"{r_mom:.2f}"`**. If the variance is below the mean, this goes negative, and the model doesn't apply.
+
+**3. Fit it, and look at alpha with its interval.** Here alpha = `{python} f"{a_hat:.2f}"` (95% interval `{python} f"{a_lo:.2f}"` to `{python} f"{a_hi:.2f}"`), so r ≈ `{python} f"{1/a_hat:.2f}"`. The AIC drops from `{python} f"{pf.aic:,.0f}"` for Poisson to `{python} f"{nf.aic:,.0f}"`.
+
+**4. Compare the zeros and the tail, not just the AIC.** Zeros: `{python} pct((y==0).mean(), 1)` observed, `{python} pct(fit_nb.pmf(0), 1)` predicted. Ten or more: `{python} pct((y>=10).mean(), 1)` observed, `{python} pct(fit_nb.sf(9), 1)` predicted. Beating Poisson is easy. Matching both ends is the real test. If there are still far too many zeros, look at [zero-inflated and hurdle models](poisson.qmd#when-0-is-impossible).
+
+**5. Plot variance against mean, by segment.** The Negative Binomial says the variance follows a *curve*, μ + μ²/r. If your segments fall on a *straight line* instead, variance = constant × mean, use a quasi-Poisson or the "NB1" version.
+
+**6. Change the window.** Count per quarter instead of per month. If customers really have stable personal rates, variance ÷ mean keeps growing (here from `{python} f"{v_hat/m_hat:.1f}"` to `{python} f"{idx_st:.1f}"`), because the same people are busy every month. If the bursts are fresh and unrelated each month, it stays the same (`{python} f"{idx_bu:.1f}"`). Only in the first case does the personal forecast work.
+
+**7. Check it on data it hasn't seen.** At most about 5% of new counts should land above the predicted 95th percentile. Counts come in whole steps, so a little less than 5% is normal. Clearly more means the tail is still too thin.
+:::
+
+```{python}
+#| label: fig-meanvar
+#| fig-cap: "Step 5 in practice. Each dot is a simulated segment of 2,000 customers with its own average. The dots follow the Negative Binomial curve. The Poisson line is far below, and a straight line through the origin is right at only one point."
+ms = np.array([.5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8])
+seg = [stats.nbinom(2, 2/(2+m)).rvs(2000, random_state=rng) for m in ms]
+g = np.linspace(0, 8.6, 100)
+fig, ax = plt.subplots(figsize=(7, 3.4))
+ax.plot(g, g + g**2/2, color="#e4572e", lw=2.5, label="Negative Binomial, r = 2: μ + μ²/r")
+ax.plot(g, 3.5*g, color="#22223b", lw=1.5, ls="--", label="Straight line: 3.5 × μ")
+ax.plot(g, g, color="#1f4fd8", lw=2, label="Poisson: μ")
+ax.scatter([s.mean() for s in seg], [s.var(ddof=1) for s in seg], color="#22223b", zorder=3, s=28, label="Segments")
+ax.set_xlabel("Segment average"); ax.set_ylabel("Segment variance"); ax.legend(frameon=False, fontsize=8)
+ax.spines[["top", "right"]].set_visible(False); ax.set_facecolor("none"); fig.patch.set_alpha(0)
+plt.tight_layout(); plt.show()
+```
+
+::: {.callout-tip}
+## Only comparing averages in an A/B test?
+You may not need a Negative Binomial at all. Randomise by customer, make one row per customer, and use an ordinary Welch t-test. It measures the spread from the data instead of assuming it, so with big samples the false-alarm rate is back near 5%. Use the Negative Binomial when you need the whole distribution, a forecast, or a regression.
+:::
+
+::: {.callout-note collapse="true"}
+## Show me the code (Python)
+```python
+import numpy as np
+import statsmodels.api as sm
+from scipy import stats
+
+y = contacts_per_customer            # 1-D array of counts
+X = sm.add_constant(features)        # or np.ones((len(y), 1)) for no features
+
+nb = sm.NegativeBinomial(y, X).fit() # estimates alpha
+alpha = nb.params[-1]                # pandas input: nb.params["alpha"]
+r = 1 / alpha
+print("r:", r, " alpha interval:", nb.conf_int()[-1])
+
+# The fitted distribution for a customer with expected count m
+m = nb.predict(X)[0]
+dist = stats.nbinom(r, r / (r + m))
+print("P(zero):", dist.pmf(0), " 95th percentile:", dist.ppf(0.95))
+
+# Personal forecast, for someone who had k events in the same length of time
+k = y[0]
+print("next period:", (r + k) * m / (r + m))
+```
+:::
+
+## Family tree
+
+```{mermaid}
+flowchart TB
+  B[Bernoulli] -->|tries until the first success| G[Geometric]
+  G -->|until the r-th success| NB((Negative<br/>Binomial))
+  P[Poisson] -->|a rate each,<br/>from a Gamma| NB
+  NB -->|r very large| P2[back to Poisson]
+  NB -.->|known number of tries instead| BB[Beta-Binomial]
+  NB -.->|extra zeros from a separate process| ZI[Zero-inflated<br/>Negative Binomial]
+  click B "bernoulli.html"
+  click P "poisson.html"
+  click P2 "poisson.html"
+  click BB "binomial.html"
+```
+
+## Watch and read
+
+- [Introduction to the Negative Binomial Distribution](https://www.youtube.com/watch?v=BPlmjp2ymxw) by jbstatistics: the "r-th success" story, clearly told. It counts all the tries, not just the failures, so its formula looks slightly different from SciPy's.
+- [Three views of the negative binomial distribution](https://www.johndcook.com/blog/2009/09/22/negative-binomial-distribution/) by John D. Cook: a short read that connects the coin-flip story to the "Poisson with extra variance" one.
+- [Overdispersion notes](https://grodri.github.io/glms/notes/overdispersion) by Germán Rodríguez (Princeton): Poisson vs Negative Binomial regression on real data.
+- [Superspreading and the effect of individual variation on disease emergence](https://pmc.ncbi.nlm.nih.gov/articles/PMC7094981) by Lloyd-Smith and colleagues in *Nature* (2005): r as a matter of life and death. Skim the figures even if you skip the methods.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+Your customers contact support `{python} mu` times a month, on average.
+How many of them never contact you?
+
+If everyone were average (Poisson): `{python} pct(po0)`.
+With realistic, lumpy customers (Negative Binomial, variance `{python} var`): `{python} pct(nb0)`.
+
+Same average. But now the busiest 10% make `{python} pct(nb_top)` of all contacts, and an A/B test that assumes Poisson noise finds a fake winner `{python} pct(fpr)` of the time instead of 5%.
+
+The Negative Binomial is a Poisson that admits people are different. One extra knob, and it can also tell you that a customer with 10 contacts this month will probably have about `{python} f"{nxt(10):.0f}"` next month, without you doing anything.
+
+So before you celebrate that your intervention "fixed" your most demanding customers: did you keep a control group?
+:::
