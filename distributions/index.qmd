@@ -17,7 +17,11 @@ I've worked in data science for years, and for a long time I thought probability
 So I'm taking the scenic route back, one concept at a time, and writing it down as I go. Models change every year. The ideas underneath them haven't changed in a century. If you're here for the same reason, welcome. Let's take the detour together.
 :::
 
-## Pick your detour
+## Start at the root
+
+**[No. 8: Conditional Probability](conditional-probability.qmd)** is the best first stop. It covers what "given" means, when you're allowed to multiply probabilities (independence), and how to update a belief (Bayes' theorem). The distributions below all build on it.
+
+## Pick your distribution
 
 Which distribution fits depends on **what you are counting or measuring**:
 
@@ -29,7 +33,7 @@ Which distribution fits depends on **what you are counting or measuring**:
 | A continuous value that piles up symmetrically around a mean | Normal | [No. 4](normal.qmd) |
 | A positive amount with a long right tail, that grows by multiplying | Log-normal | [No. 5](lognormal.qmd) |
 
-Random variables, expectation and the rules of probability are coming here too.
+Random variables and expectation are coming here too.
 
 ## How the distributions connect
 

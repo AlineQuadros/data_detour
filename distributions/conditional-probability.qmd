@@ -1,0 +1,519 @@
+---
+title: "Detour No. 8: Conditional Probability"
+subtitle: "What happens to a probability when you learn something, and why most fraud alerts are false alarms."
+description: "Conditional probability, independence and Bayes' theorem: intuition, precision vs recall, the base-rate trap, Simpson's paradox, how to check independence, and the math."
+image: stickers/magnifier-conditional.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+
+# The running example: a fraud alert on card payments
+base, recall, fpr = 0.002, 0.90, 0.01      # P(fraud), P(alert | fraud), P(alert | legit)
+N = 100_000
+n_fraud = round(N * base); n_legit = N - n_fraud
+caught = round(n_fraud * recall); missed = n_fraud - caught
+false_al = round(n_legit * fpr); quiet = n_legit - false_al
+alerts = caught + false_al
+p_alert = base * recall + (1 - base) * fpr
+ppv = base * recall / p_alert              # P(fraud | alert)
+p_miss = base * (1 - recall) / (1 - p_alert)   # P(fraud | no alert)
+lift = ppv / base
+
+# Odds form, then a second alert that is independent given fraud status
+LR = recall / fpr
+odds0 = base / (1 - base); odds1 = odds0 * LR; odds2 = odds1 * LR
+ppv2 = odds2 / (1 + odds2)
+
+# The same trap in A/B tests: 8% of ideas work, 80% power, 2.5% chance of a false *win*
+succ, power, a_win = 0.08, 0.80, 0.025
+fp_risk = a_win * (1 - succ) / (a_win * (1 - succ) + power * succ)
+
+# Simpson's paradox: recovery of late payments, (recovered, contacted)
+call_early, call_late = (90, 100), (270, 900)
+sms_early, sms_late = (765, 900), (20, 100)
+def rate(*g): return sum(a for a, _ in g) / sum(b for _, b in g)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+# one dot per alert, out of 10,000 payments
+_c, _f = round(caught / 10), round(false_al / 10)
+_dots = "".join(f'<i class="{"cp-hit" if k < _c else "cp-false"}"></i>' for k in range(_c + _f))
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Probability Detours · Detour No. 8</div>
+      <div class="ig-name ig-name-long">Conditional</div>
+      <div class="ig-sub">probability</div>
+      <div class="ig-tag">Given what?</div>
+      <p class="ig-q">Now that I know this, how likely is that?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/magnifier-conditional.png" alt="Cartoon magnifying glass with a friendly face, pointing at three dots">
+  </div>
+  <div class="ig-grid">
+    <div class="ig-card">
+      <div class="ig-h">The idea</div>
+      <p><b>Learning something shrinks the world.</b> Throw away every case that doesn't match what you know, then look at the share among the ones left.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">How to read it</div>
+      <div class="cp-sym">P(A&nbsp;|&nbsp;B)</div>
+      <p>"The probability of A <b>given</b> B." Whatever comes after the bar is already known.</p>
+    </div>
+    <div class="ig-card ig-blue">
+      <div class="ig-h">The recipe</div>
+      <div class="cp-frac"><span>both A and B</span><span>everything in B</span></div>
+      <p>The bar picks the <b>denominator</b>.</p>
+    </div>
+    <div class="ig-card ig-wide">
+      <div class="ig-h">Every fraud alert in 10,000 payments</div>
+      <div class="cp-dots">{_dots}</div>
+      <p><span class="cp-key cp-hit"></span><b>{_c} real frauds</b> &nbsp; <span class="cp-key cp-false"></span><b>{_f} false alarms</b>. The detector catches {pct(recall)} of fraud, but only <b>{pct(ppv)}</b> of its alerts are fraud.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">When B tells you nothing</div>
+      <p>If knowing B doesn't move the probability of A, they are <b>independent</b>. Only then can you multiply P(A) × P(B) to get both.</p>
+    </div>
+    <div class="ig-card ig-alert">
+      <img src="stickers/fish-alert.png" alt="Startled cartoon fish">
+      <div class="ig-h">Watch out</div>
+      <p>P(alert | fraud) = <b>{pct(recall)}</b>. P(fraud | alert) = <b>{pct(ppv)}</b>. Same two events, same detector. Swapping the two sides of the bar is one of the easiest mistakes in statistics.</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+Your fraud detector catches **`{python} pct(recall)` of fraud** and wrongly flags only **`{python} pct(fpr)` of honest payments**. An alert fires.
+How likely is it that this payment is fraud? The tempting answer is 90%.
+With fraud at `{python} pct(base, 1)` of payments, the answer is **`{python} pct(ppv)`**. About 17 out of every 20 alerts are false alarms.
+:::
+
+## The intuition
+
+> **Conditioning means filtering.** Keep only the cases where B happened. P(A | B) is the share of those where A happened too.
+
+If you have ever filtered a table and then taken an average, you've computed a conditional probability:
+
+```{python}
+#| echo: true
+#| code-fold: false
+#| eval: false
+# P(fraud): out of all payments
+df["fraud"].mean()
+
+# P(fraud | alert): out of the alerts only
+df[df["alert"]]["fraud"].mean()
+
+# P(alert | fraud): out of the frauds only
+df[df["fraud"]]["alert"].mean()
+```
+
+The last two use the same two columns and answer completely different questions. What changed is the rows you kept, and so the number you divide by.
+
+**Three pieces of notation that look alike:**
+
+| You see | Read it as | Fraud example |
+|---|---|---|
+| $P(X = k)$ | the probability that X **equals** k | exactly 3 frauds today |
+| $P(A, B)$ or $P(A \cap B)$ | the probability of A **and** B, out of everything | a payment that is fraud and raises an alert |
+| $P(A \mid B)$ | the probability of A **given** B, out of the B cases only | fraud, once you know there's an alert |
+
+An equals sign asks about a value. A vertical bar tells you what is already known. They can also appear together: $P(X = 3 \mid \text{weekend})$ is the probability that X equals 3, given that it's a weekend.
+
+```{mermaid}
+flowchart TB
+  Q[You want a probability] --> K{Do you already<br/>know something?}
+  K -->|no| M["Plain P(A):<br/>out of everything"]
+  K -->|yes, B happened| I{Does knowing B<br/>change the chance of A?}
+  I -->|no| IND["Independent:<br/>P(A given B) = P(A)"]
+  I -->|yes| D{Can you count A<br/>among the B cases?}
+  D -->|yes| F["Filter to B,<br/>take the share of A"]
+  D -->|no, you only know<br/>P of B given A| BAY["Bayes' theorem:<br/>flip it with the base rate"]
+```
+
+## On the job
+
+Most numbers a data scientist reports have a hidden "given" in them:
+
+- **Every prediction.** A classifier estimates $P(y = 1 \mid x)$: the chance of fraud *given* this amount, this merchant, this hour. Training a model is learning a conditional probability. That's the "p depends on features" step in the [Bernoulli detour](bernoulli.qmd).
+- **Precision and recall.** Recall is $P(\text{alert} \mid \text{fraud})$. Precision is $P(\text{fraud} \mid \text{alert})$. They're the same pair of events, conditioned in opposite directions.
+- **Segments and cohorts.** "Churn among customers who contacted support" is $P(\text{churn} \mid \text{support})$. Every `groupby` followed by a mean of a 0/1 column is a table of conditional probabilities.
+- **Credit risk over time.** The chance that a loan defaults in month 13 *given* that it survived 12 months is a hazard rate, the building block of survival models.
+- **Language models.** At each step, an LLM computes $P(\text{next token} \mid \text{everything so far})$. Writing a better prompt means changing what you condition on.
+- **p-values.** A p-value is the chance of data at least this extreme *given* that there is no effect. It's not the chance of no effect given the data.
+
+{{< include _in-the-wild/conditional-probability.md >}}
+
+::: {.callout-warning}
+## What happens if you condition the wrong way?
+
+| Mistake | What goes wrong |
+|---|---|
+| **Flipping the bar** | You promise the operations team that alerts are `{python} pct(recall)` reliable. They open `{python} f"{alerts:,}"` cases per 100,000 payments and find `{python} f"{caught}"` frauds. They stop trusting the alerts. |
+| **Ignoring the base rate** | A detector tested on a 50/50 sample has `{python} pct(recall/(recall+fpr))` precision. The same detector in production, at `{python} pct(base,1)` fraud, has `{python} pct(ppv)`. Nothing broke. The base rate changed. |
+| **Multiplying things that aren't independent** | Two loans each have a 2% chance of default. Multiplying gives 0.04% for both. If they're a couple with one salary, the real number is far higher. The [Binomial detour](binomial.qmd) shows what this does to a whole portfolio. |
+| **Conditioning on something you won't know yet** | A feature such as "a chargeback was filed" predicts fraud beautifully, but it only exists after the fraud. That's target leakage: you trained on $P(y \mid \text{the future})$. |
+| **Looking only at the cases you kept** | You have repayment data only for approved loans, so your model learns $P(\text{default} \mid x, \text{approved})$. Applied to everyone, it is off for exactly the people you used to reject. |
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"P(A | B) and P(B | A) are about the same."** They can be as far apart as you like. Nearly every professional basketball player is tall, but almost no tall person is a professional basketball player. In court, mixing up "the chance of this evidence if innocent" with "the chance of innocence given this evidence" has a name: the **prosecutor's fallacy**.
+- **"A very accurate test gives very reliable alerts."** Only if the thing you look for isn't rare. When it is, even a small error rate on the huge honest majority outnumbers the true hits.
+- **"Given means because."** $P(A \mid B)$ says nothing about cause. Customers who contact support churn more, but closing the support line won't keep them. Conditioning is *seeing* B, not *doing* B.
+- **"B has to happen before A."** No time order is needed. You can ask for the chance that it rained last night, given that the street is wet now.
+- **"Independent means they can't happen together."** That's *mutually exclusive*, which is nearly the opposite. If two events exclude each other, learning that one happened tells you the other didn't. That's a lot of information, so they're dependent (unless one of them was impossible to begin with).
+
+**Beginner mistakes**
+
+- **Saying a percentage without its denominator.** "15% are fraud." Fifteen percent of what? Say "out of all alerts".
+- **Forgetting that the base rate moves.** Recall and the false alarm rate describe the detector. Precision describes the detector *and* the population it runs on. Expect it to change between countries, products and months.
+- **Multiplying probabilities out of habit.** P(A) × P(B) is only P(A and B) under independence. In general it's P(A | B) × P(B).
+
+### The multiplication that went to court
+
+In 1999 a British mother, Sally Clark, was convicted of murder after two of her babies died. The jury heard that the chance of two natural cot deaths in a family like hers was 1 in 73 million. That figure came from squaring 1 in 8,543, the estimated chance of one.
+
+Squaring is only allowed if the deaths are independent. The Royal Statistical Society [called the figure invalid](https://www.rss.org.uk/RSS/media/File-library/Membership/Sections/2020/Sally-Clark-RSS-letter-2002.pdf), because genetic or environmental factors shared within a family can make a second death more likely after a first. It also warned against the second error: reading the number as the chance that she was innocent. Her conviction was overturned in 2003.
+
+Two mistakes, both on this page: **assumed independence** and **a flipped conditional**.
+
+## The story behind it
+
+Forget formulas for a moment and count. Picture `{python} f"{N:,}"` payments going through the detector from the hook.
+
+```{python}
+#| label: tree
+#| output: asis
+print(f'''
+{F}{{mermaid}}
+flowchart TB
+  A["{N:,} payments"] -->|{pct(base,1)}| FR["{n_fraud:,}<br/>frauds"]
+  A -->|{pct(1-base,1)}| H["{n_legit:,}<br/>honest"]
+  FR -->|{pct(recall)}| C["{caught:,}<br/>flagged"]
+  FR -->|{pct(1-recall)}| MI["{missed:,}<br/>missed"]
+  H -->|{pct(fpr)}| FA["{false_al:,}<br/>flagged"]
+  H -->|{pct(1-fpr)}| OK["{quiet:,}<br/>left alone"]
+  C --> AL["{alerts:,} alerts, {caught:,} of them fraud: {pct(ppv)}"]
+  FA --> AL
+{F}
+''')
+```
+
+The detector is good at its job: it is `{python} f"{LR:.0f}"` times more likely to flag a fraud than an honest payment. But there are `{python} f"{n_legit/n_fraud:.0f}"` honest payments for every fraud, and a tiny slice of a huge group beats a big slice of a tiny group.
+
+The alert is still useful. It moved the chance of fraud from `{python} pct(base,1)` to `{python} pct(ppv)`, which is `{python} f"{lift:.0f}"` times higher. And a payment with *no* alert has only a `{python} pct(p_miss,2)` chance of being fraud. **Evidence doesn't replace what you knew before. It updates it.**
+
+That's the whole of Bayes' theorem. Counting cases like this is called using **natural frequencies**, and it's the easiest way to get these questions right.
+
+## The math
+
+**Definition.** For any B with $P(B) > 0$:
+
+$$
+P(A \mid B) = \frac{P(A \cap B)}{P(B)}
+$$
+
+::: {.eq-say}
+The probability of A given B is the share of the B cases in which A happened too.
+:::
+
+**Chain rule.** Multiply both sides by P(B):
+
+$$
+P(A \cap B) = P(A \mid B)\,P(B)
+$$
+
+::: {.eq-say}
+For both to happen, B has to happen, and then A has to happen in a world where B did. This one is always true, with or without independence.
+:::
+
+**Independence.** A and B are independent when
+
+$$
+\begin{gathered}
+P(A \cap B) = P(A)\,P(B) \\
+\text{or, the same thing,} \\
+P(A \mid B) = P(A)
+\end{gathered}
+$$
+
+::: {.eq-say}
+Knowing B doesn't change the probability of A. Then, and only then, the chain rule simplifies to multiplying the two plain probabilities. (The second version needs P(B) above 0.)
+:::
+
+**Law of total probability.** Split the world into fraud and honest, and add up:
+
+$$
+\begin{aligned}
+P(\text{alert}) = {} & P(\text{alert} \mid \text{fraud})\,P(\text{fraud}) \\
+& + P(\text{alert} \mid \text{honest})\,P(\text{honest})
+\end{aligned}
+$$
+
+::: {.eq-say}
+The overall alert rate is a weighted average of the alert rate in each group, weighted by the size of the group.
+:::
+
+With our numbers: `{python} f"{recall:.2f} × {base} + {fpr} × {1-base} = {p_alert:.5f}"`, or about `{python} pct(p_alert,1)` of payments.
+
+**Bayes' theorem.** Write the chain rule both ways round, set the two equal, and divide:
+
+$$
+P(\text{fraud} \mid \text{alert}) = \frac{P(\text{alert} \mid \text{fraud})\;P(\text{fraud})}{P(\text{alert})}
+$$
+
+::: {.eq-say}
+To flip a conditional, multiply by the base rate of what you want to know, and divide by how common the evidence is overall.
+:::
+
+With our numbers: `{python} f"{recall:.2f} × {base} / {p_alert:.5f} = {ppv:.3f}"`.
+
+| Name | In symbols | In our example | Value |
+|---|---|---|---|
+| Prior (base rate) | $P(\text{fraud})$ | before the alert | `{python} pct(base,1)` |
+| Likelihood | $P(\text{alert} \mid \text{fraud})$ | recall | `{python} pct(recall)` |
+| Evidence | $P(\text{alert})$ | overall alert rate | `{python} pct(p_alert,2)` |
+| Posterior | $P(\text{fraud} \mid \text{alert})$ | precision | `{python} pct(ppv,1)` |
+
+::: {.callout-note collapse="true"}
+## The shortcut: Bayes with odds
+Odds turn Bayes' theorem into a single multiplication:
+
+$$
+\underbrace{\frac{P(\text{fraud} \mid \text{alert})}{P(\text{honest} \mid \text{alert})}}_{\text{odds after}} = \underbrace{\frac{P(\text{fraud})}{P(\text{honest})}}_{\text{odds before}} \times \underbrace{\frac{P(\text{alert} \mid \text{fraud})}{P(\text{alert} \mid \text{honest})}}_{\text{likelihood ratio}}
+$$
+
+Before the alert, the odds of fraud are 1 to `{python} f"{1/odds0:.0f}"`. The likelihood ratio is `{python} f"{recall:.2f} / {fpr} = {LR:.0f}"`. After the alert the odds are `{python} f"{LR:.0f}"` to `{python} f"{1/odds0:.0f}"`, and `{python} f"{LR:.0f}"` / (`{python} f"{LR:.0f}"` + `{python} f"{1/odds0:.0f}"`) = `{python} pct(ppv,1)`.
+
+Now a second detector, just as good, fires on the same payment. Multiply by `{python} f"{LR:.0f}"` again and the chance of fraud jumps to **`{python} pct(ppv2)`**. That only works if the two detectors are **conditionally independent**: among frauds, and among honest payments, one firing tells you nothing about the other. Two models trained on the same features make the same mistakes, so their second vote is worth far less.
+:::
+
+::: {.callout-note collapse="true"}
+## Independent, or only independent once you know something?
+Two events can be dependent overall and independent within each group. Umbrella sales and traffic jams rise together, because rain drives both. On rainy days alone, or dry days alone, the link could vanish. That's **conditional independence**:
+
+$$
+P(A \cap B \mid C) = P(A \mid C)\,P(B \mid C)
+$$
+
+Naive Bayes classifiers lean on exactly this. They assume that the features are independent *given the class*, so they can multiply one simple probability per feature. The assumption is usually false, which is why the scores tend to be overconfident, and the ranking is often still good.
+
+It also goes the other way: conditioning on a shared *result* can create a link between things that were independent. Among approved loans, people with low income tend to have a spotless history, because otherwise they wouldn't have been approved.
+:::
+
+### The same trap in A/B tests
+
+Suppose `{python} pct(succ)` of your ideas truly work, your tests have `{python} pct(power)` power, and an idea with no effect shows up as a significant *win* `{python} pct(a_win,1)` of the time (half of the usual 5%, since the other half shows up as significant losses). How often is a significant win false?
+
+$$
+P(\text{no effect} \mid \text{win}) = \frac{0.025 \times 0.92}{0.025 \times 0.92 + 0.80 \times 0.08}
+$$
+
+::: {.eq-say}
+False wins, divided by all wins. It's the fraud alert again: a rare thing to find, and a small error rate on everything else.
+:::
+
+That's **`{python} pct(fp_risk,1)`**, more than one in four. A p-value can't tell you this, because it's conditioned on "no effect". You need the base rate of good ideas as well.
+
+## Play with it
+
+Here are 10,000 payments, one dot each. Change the base rate and the detector, then press the button to **condition on the alert** and see who is left.
+
+```{=html}
+<div class="cp-play">
+  <div class="cp-controls">
+    <label>Fraud among all payments <output id="cp-bo"></output><input type="range" id="cp-b" min="0" max="8" step="1" value="1"></label>
+    <label>Fraud it catches, P(alert | fraud) <output id="cp-ro"></output><input type="range" id="cp-r" min="5" max="100" step="5" value="90"></label>
+    <label>Honest payments it flags, P(alert | honest) <output id="cp-fo"></output><input type="range" id="cp-f" min="0" max="20" step="0.5" value="1"></label>
+  </div>
+  <button type="button" id="cp-go" aria-pressed="false">Condition on the alert</button>
+  <canvas id="cp-c" role="img"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-hit"></i>fraud, alert</span>
+    <span><i class="cp-key cp-false"></i>honest, alert</span>
+    <span><i class="cp-key cp-miss"></i>fraud, no alert</span>
+    <span><i class="cp-key cp-ok"></i>honest, no alert</span>
+  </div>
+  <p class="cp-read" id="cp-t" aria-live="polite"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("cp-" + id);
+  const bases = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50], n = 10000;
+  // fixed shuffle, so dots keep their place while the sliders move
+  let s = 42; const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const order = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const col = { hit: "#ff6b1a", fa: "#1f4fd8", miss: "#161310", ok: "#dccdb3" };
+  const pc = x => (x > 0 && x < 1 ? x.toFixed(1) : x.toFixed(x % 1 && x < 10 ? 1 : 0)) + "%";
+  let only = false;
+  function draw() {
+    const b = bases[+$("b").value], r = +$("r").value, f = +$("f").value;
+    $("bo").textContent = pc(b); $("ro").textContent = pc(r); $("fo").textContent = pc(f);
+    const fraud = Math.round(n * b / 100), hit = Math.round(fraud * r / 100), fa = Math.round((n - fraud) * f / 100);
+    const al = hit + fa, ppv = b * r / (b * r + (100 - b) * f) * 100;
+    const c = $("c"), w = c.clientWidth, dpr = window.devicePixelRatio || 1;
+    const count = only ? al : n, cols = only ? Math.max(10, Math.ceil(Math.sqrt(al * 2))) : (w < 520 ? 100 : 125);
+    const cell = Math.min(w / cols, 34), h = Math.ceil(Math.ceil(count / cols) * cell);
+    c.style.height = h + "px"; c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const dot = (k, color, big) => {
+      g.fillStyle = color; g.beginPath();
+      g.arc((k % cols + .5) * cell, (Math.floor(k / cols) + .5) * cell, cell * (big ? .48 : .3), 0, 7); g.fill();
+    };
+    if (only) for (let k = 0; k < al; k++) dot(k, k < hit ? col.hit : col.fa, false);
+    else {
+      for (let k = al + fraud - hit; k < n; k++) dot(order[k], col.ok, false);
+      for (let k = 0; k < al + fraud - hit; k++) dot(order[k], k < hit ? col.hit : k < al ? col.fa : col.miss, true);
+    }
+    const num = x => x.toLocaleString("en-GB");
+    $("t").innerHTML = only
+      ? `Only the alerts are left: <b>${num(al)}</b> of them, <b>${num(hit)}</b> fraud, so P(fraud | alert) is about <b>${pc(ppv)}</b>.`
+      : `Out of 10,000 payments, <b>${num(fraud)}</b> are fraud and <b>${num(al)}</b> raise an alert. Before you know anything, P(fraud) = <b>${pc(b)}</b>.`;
+    if (only && !al) $("t").textContent = "No alerts, so there is nothing to condition on.";
+    c.setAttribute("aria-label", $("t").textContent);
+    $("go").textContent = only ? "Back to all payments" : "Condition on the alert";
+    $("go").setAttribute("aria-pressed", only);
+  }
+  ["b", "r", "f"].forEach(i => $(i).addEventListener("input", draw));
+  $("go").addEventListener("click", () => { only = !only; draw(); });
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+**Things to try**
+
+- Push the base rate to 50%. The same detector now looks almost perfect. That's the balanced test set.
+- Go back to 0.2% and set the catch rate to 100%. Precision barely moves.
+- Now cut the false alarms from 1% to 0.5%. That's what helps when fraud is rare.
+
+## Given what? How the group you choose changes the answer
+
+A bank tries two ways of recovering late payments: a phone call or a text message.
+
+```{python}
+#| label: simpson
+#| output: asis
+def cell(g): return f"{pct(rate(g))} ({g[0]} of {g[1]})"
+print(f'''
+| | Phone call | Text message | Better |
+|---|---|---|---|
+| A few days late | {cell(call_early)} | {cell(sms_early)} | **Call** |
+| Months late | {cell(call_late)} | {cell(sms_late)} | **Call** |
+| **All customers** | {pct(rate(call_early, call_late),1)} (360 of 1,000) | {pct(rate(sms_early, sms_late),1)} (785 of 1,000) | **Text?** |
+''')
+assert call_early[0] + call_late[0] == 360 and sms_early[0] + sms_late[0] == 785
+```
+
+Calls win in both groups and lose badly overall. Nothing is wrong with the arithmetic. The bank saved its phone calls for the hard cases, so "given a call" quietly also means "probably months late". This is **Simpson's paradox**, and it can appear whenever the groups are mixed differently on each side.
+
+Which row should you trust? It depends on what the group is. Here, lateness was decided *before* the contact and influenced both the channel and the outcome, so compare **within** the groups. If the grouping were a *result* of the contact, splitting by it would mislead you. The data alone can't tell you which. You need to know how it came about.
+
+## How to check what depends on what
+
+::: {.callout-important icon="false"}
+## 🔍 The conditional probability checklist
+
+**1. Say the denominator out loud.** Finish the sentence "out of all …, what share …?" The first blank goes after the bar. If you can't fill it in, you don't have a probability yet.
+
+**2. Check which way round you have it, and which way you need it.** Model reports usually give recall and the false alarm rate. The person deciding whether to block a payment needs precision.
+
+**3. Find the base rate where the model will run.** Not in the training sample, and not in a balanced test set.
+
+**4. Compare P(A | B) with P(A).** The ratio is called **lift**. Around 1 means B tells you little. Our alert has a lift of `{python} f"{lift:.0f}"`.
+
+**5. Is the difference real or noise?** For two yes/no columns, run a chi-squared test of independence on the 2×2 table, and report the two rates with intervals. With millions of rows everything is "significant", so look at the size of the gap as well.
+
+**6. Compare joint with product.** If P(A and B) is far from P(A) × P(B), don't multiply. For several yes/no events, check whether the count per group varies more than a [Binomial](binomial.qmd) says it should.
+
+**7. Look inside the obvious groups.** Split by segment, country and time. If the pattern flips, you've met Simpson.
+
+**8. Ask when you would know B.** If it's only known after the outcome, it can't be a feature.
+:::
+
+Checks 4 to 6 on simulated data. Here the alert and the fraud label are linked, and the weekend flag is pure noise:
+
+```{python}
+#| echo: true
+#| code-fold: false
+rng = np.random.default_rng(8)
+n = 200_000
+df = pd.DataFrame({"fraud": rng.random(n) < 0.002, "weekend": rng.random(n) < 2/7})
+df["alert"] = rng.random(n) < np.where(df["fraud"], 0.90, 0.01)
+
+for b in ["alert", "weekend"]:
+    p_a, p_a_given_b = df["fraud"].mean(), df.loc[df[b], "fraud"].mean()
+    joint, product = (df["fraud"] & df[b]).mean(), p_a * df[b].mean()
+    p_value = stats.chi2_contingency(pd.crosstab(df["fraud"], df[b])).pvalue
+    print(f"{b:8s} P(fraud)={p_a:.4f}  P(fraud|{b})={p_a_given_b:.4f}  lift={p_a_given_b/p_a:5.2f}  "
+          f"joint={joint:.5f}  product={product:.5f}  p={p_value:.2g}")
+```
+
+The alert has a huge lift and a joint probability far above the product, so the two are linked (its p-value is too small to print, hence the 0). For the weekend flag, the joint and the product nearly match and the lift is close to 1, which is what independence looks like in a sample.
+
+## Where this leads
+
+Conditional probability is the root that the other detours grow from:
+
+```{mermaid}
+flowchart TB
+  CP((Conditional<br/>probability)) -->|B changes<br/>nothing| IND[Independence]
+  CP -->|flip<br/>the bar| BAY[Bayes' theorem]
+  IND -->|count<br/>yes/no trials| BIN[Binomial]
+  IND -->|count events<br/>over time| POI[Poisson]
+  BAY -->|independent<br/>within a class| NB[Naive Bayes]
+  CP -->|condition<br/>on features| BER["Bernoulli<br/>classifiers"]
+  click BIN "binomial.html"
+  click POI "poisson.html"
+  click BER "bernoulli.html"
+```
+
+It's also hiding in every p-value: the chance of the data *given* no effect. That one is waiting in the Statistics Detours.
+
+Next stop: the [Bernoulli](bernoulli.qmd), the simplest distribution there is, and then what you get when you add independent ones up, the [Binomial](binomial.qmd).
+
+## Watch and read
+
+- [Bayes theorem, the geometry of changing beliefs](https://www.youtube.com/watch?v=HZGCoVF3YvM) by 3Blue1Brown: the "shrink the world, then take the share" picture, beautifully animated.
+- [The medical test paradox, and redesigning Bayes' rule](https://www.3blue1brown.com/lessons/better-bayes) by 3Blue1Brown: our fraud alert as a medical test, and why odds make it easy.
+- [Statistics 110, Lecture 4: Conditional Probability](https://www.youtube.com/watch?v=P7NE4WF8j-Q) by Joe Blitzstein, Harvard: independence, conditional probability and Bayes' rule on a blackboard. Lecture 6 covers Monty Hall and Simpson's paradox.
+- [Seeing Theory: Compound Probability](https://seeing-theory.brown.edu/compound-probability/) from Brown University: drag events around and watch the conditional probability change.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+Your fraud detector catches `{python} pct(recall)` of fraud and wrongly flags only `{python} pct(fpr)` of honest payments.
+
+An alert fires. What's the chance it's really fraud?
+
+Not 90%. If fraud is `{python} pct(base,1)` of payments, it's `{python} pct(ppv)`.
+
+Count it out. In 100,000 payments there are `{python} n_fraud` frauds, and the detector catches `{python} caught`. There are also `{python} f"{n_legit:,}"` honest payments, and 1% of those is `{python} false_al` false alarms.
+
+So `{python} f"{alerts:,}"` alerts, and only `{python} caught` of them are fraud.
+
+P(alert given fraud) and P(fraud given alert) sound alike, and they answer different questions. The first is about your model. The second is what the person opening the case needs to know.
+
+Before you quote a percentage, finish this sentence: "out of all …"
+:::
