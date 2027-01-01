@@ -58,7 +58,7 @@ website:
           contents:
             - text: "No. 9 · Expectation and variance"
               href: statistics/expectation-variance.qmd
-        - section: "Experiments"
+        - section: "Testing and experiments"
           contents:
             - text: "No. 14 · A/B, A/A and A/B/C tests"
               href: statistics/ab-testing.qmd
