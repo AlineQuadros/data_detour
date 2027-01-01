@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 500" width="620" height="500">
+<defs>
+<filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="620" height="500">
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>
+ <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+ <feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+ <feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+ <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge>
+</filter>
+<clipPath id="body"><circle cx="300" cy="258" r="158"/></clipPath>
+</defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<path d="M160,262 C118,248 84,206 40,196 C58,226 62,246 56,264 C62,284 56,308 38,338 C84,328 120,286 160,272 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="6"/>
+<path d="M72,222 L128,250" stroke="#ff6b1a" stroke-width="4"/>
+<path d="M72,264 L128,264" stroke="#ff6b1a" stroke-width="4"/>
+<path d="M72,310 L128,278" stroke="#ff6b1a" stroke-width="4"/>
+<path d="M453.3,243.2 L510.0,258.0 L453.3,272.8 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M451.9,283.4 L491.3,309.2 L444.2,311.9 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M440.1,321.9 L481.9,363.0 L425.4,347.4 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M418.8,356.0 L440.0,398.0 L398.0,376.8 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M389.4,383.4 L405.0,439.9 L363.9,398.1 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M353.9,402.2 L351.2,449.3 L325.4,409.9 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M314.8,411.3 L300.0,468.0 L285.2,411.3 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M274.6,409.9 L248.8,449.3 L246.1,402.2 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M236.1,398.1 L195.0,439.9 L210.6,383.4 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M202.0,376.8 L160.0,398.0 L181.2,356.0 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M174.6,347.4 L118.1,363.0 L159.9,321.9 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M159.9,194.1 L118.1,153.0 L174.6,168.6 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M181.2,160.0 L160.0,118.0 L202.0,139.2 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M210.6,132.6 L195.0,76.1 L236.1,117.9 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M246.1,113.8 L248.8,66.7 L274.6,106.1 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M285.2,104.7 L300.0,48.0 L314.8,104.7 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M325.4,106.1 L351.2,66.7 L353.9,113.8 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M363.9,117.9 L405.0,76.1 L389.4,132.6 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M398.0,139.2 L440.0,118.0 L418.8,160.0 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M425.4,168.6 L481.9,153.0 L440.1,194.1 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5"/>
+<path d="M444.2,204.1 L491.3,206.8 L451.9,232.6 Z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="5"/>
+<circle cx="300" cy="258" r="158" fill="#ff6b1a"/>
+<g clip-path="url(#body)"><path d="M120,300 C200,352 400,352 480,290 L480,440 L120,440 Z" fill="#fbf1e1"/>
+<path d="M178,188 q12,15 24,0" fill="none" stroke="#ffb56b" stroke-width="5"/>
+<path d="M210,150 q12,15 24,0" fill="none" stroke="#ffb56b" stroke-width="5"/>
+<path d="M166,236 q12,15 24,0" fill="none" stroke="#ffb56b" stroke-width="5"/>
+<path d="M220,212 q12,15 24,0" fill="none" stroke="#ffb56b" stroke-width="5"/>
+<path d="M250,118 q12,15 24,0" fill="none" stroke="#ffb56b" stroke-width="5"/>
+<path d="M202,262 q12,15 24,0" fill="none" stroke="#ffb56b" stroke-width="5"/>
+<path d="M211,363 L216,351 L221,363" fill="none" stroke="#1a1a1a" stroke-width="4"/>
+<path d="M257,383 L262,371 L267,383" fill="none" stroke="#1a1a1a" stroke-width="4"/>
+<path d="M305,391 L310,379 L315,391" fill="none" stroke="#1a1a1a" stroke-width="4"/>
+<path d="M353,379 L358,367 L363,379" fill="none" stroke="#1a1a1a" stroke-width="4"/>
+<path d="M397,355 L402,343 L407,355" fill="none" stroke="#1a1a1a" stroke-width="4"/>
+<path d="M281,355 L286,343 L291,355" fill="none" stroke="#1a1a1a" stroke-width="4"/>
+<path d="M331,355 L336,343 L341,355" fill="none" stroke="#1a1a1a" stroke-width="4"/>
+</g>
+<circle cx="300" cy="258" r="158" fill="none" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M214,284 C176,276 152,300 150,336 C184,344 216,328 226,300 Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="6"/>
+<path d="M206,296 L172,322 M214,304 L190,328" stroke="#ff6b1a" stroke-width="4"/>
+<circle cx="318" cy="214" r="44" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="10"/>
+<circle cx="327" cy="212" r="18.5" fill="#1a1a1a"/><circle cx="333" cy="205" r="5.5" fill="#fff"/>
+<circle cx="408" cy="208" r="37" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="10"/>
+<circle cx="417" cy="206" r="15.5" fill="#1a1a1a"/><circle cx="423" cy="199" r="5.5" fill="#fff"/>
+<path d="M363,210 q5,-7 9,0" fill="none" stroke="#1a1a1a" stroke-width="8"/>
+<ellipse cx="312" cy="284" rx="20" ry="11" fill="#ffb56b"/><ellipse cx="426" cy="268" rx="14" ry="10" fill="#ffb56b"/>
+<ellipse cx="376" cy="282" rx="17" ry="13" fill="#1a1a1a"/><ellipse cx="376" cy="283" rx="7" ry="5" fill="#ff6b1a"/>
+<circle cx="520" cy="300" r="9" fill="#fbf1e1" stroke="#1f4fd8" stroke-width="6"/>
+<circle cx="548" cy="206" r="8" fill="#fbf1e1" stroke="#1f4fd8" stroke-width="6"/>
+<circle cx="560" cy="92" r="20" fill="#fbf1e1" stroke="#1f4fd8" stroke-width="6"/>
+<circle cx="594" cy="62" r="13" fill="#fbf1e1" stroke="#1f4fd8" stroke-width="6"/>
+<circle cx="586" cy="118" r="11" fill="#fbf1e1" stroke="#1f4fd8" stroke-width="6"/>
+<circle cx="548" cy="50" r="10" fill="#fbf1e1" stroke="#1f4fd8" stroke-width="6"/>
+<circle cx="528" cy="104" r="8" fill="#fbf1e1" stroke="#1f4fd8" stroke-width="6"/>
+</g></svg>
