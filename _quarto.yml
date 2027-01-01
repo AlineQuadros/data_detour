@@ -32,6 +32,10 @@ website:
       contents:
         - text: "All probability detours"
           href: distributions/index.qmd
+        - section: "Foundations"
+          contents:
+            - text: "No. 8 · Conditional probability"
+              href: distributions/conditional-probability.qmd
         - section: "Distributions"
           contents:
             - text: "No. 3 · Bernoulli"

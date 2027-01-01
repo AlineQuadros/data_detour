@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -4 452 482" width="452" height="482">
+<defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<g stroke="#ff6b1a" stroke-width="8"><path d="M62,66 L38,44"/><path d="M98,42 L84,14"/><path d="M36,106 L8,98"/></g>
+<!-- legs and shoes -->
+<path d="M204,410 L196,446 M240,410 L248,446" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M200,440 q-36,-4 -36,24 h44 z M244,440 q36,-4 36,24 h-44 z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+<!-- arms -->
+<path d="M196,352 C150,356 130,342 116,318" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M248,352 C296,366 316,388 322,404" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M116,318 L100,288" stroke="#1a1a1a" stroke-width="8"/><circle cx="114" cy="316" r="13" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+<!-- handle body -->
+<rect x="188" y="296" width="68" height="122" rx="28" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M190,322 h64" stroke="#1a1a1a" stroke-width="7"/>
+<path d="M206,350 v34" stroke="#ffb56b" stroke-width="7"/>
+<!-- lens -->
+<circle cx="222" cy="172" r="132" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="8"/>
+<circle cx="222" cy="172" r="104" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="7"/>
+<path d="M142,140 a88,88 0 0 1 42,-44" stroke="#fff" stroke-width="12" fill="none"/>
+<path d="M112,122 a122,122 0 0 1 30,-42" stroke="#5d86f0" stroke-width="7" fill="none"/>
+<!-- face -->
+<ellipse cx="182" cy="164" rx="23" ry="29" fill="#1a1a1a"/><ellipse cx="262" cy="164" rx="23" ry="29" fill="#1a1a1a"/>
+<circle cx="191" cy="153" r="9" fill="#fff"/><circle cx="271" cy="153" r="9" fill="#fff"/>
+<path d="M158,118 q20,-15 42,-5 M244,106 q24,-10 42,8" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<path d="M196,214 q26,30 54,0 z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<ellipse cx="148" cy="206" rx="13" ry="8" fill="#ffb56b"/><ellipse cx="296" cy="206" rx="13" ry="8" fill="#ffb56b"/>
+<!-- the few that remain -->
+<circle cx="326" cy="416" r="17" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<circle cx="366" cy="440" r="15" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+<circle cx="404" cy="416" r="15" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+</g></svg>
