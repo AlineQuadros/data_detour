@@ -327,6 +327,22 @@ With 5,000 random columns, some will match the labels by luck. Picking them with
 - **Using too few resamples.** A few hundred give a rough standard error. For the ends of a 95% interval, use 10,000.
 - **Treating the spread across folds as a clean standard error.** The folds share most of their training data, so their scores aren't independent. Use it as a rough guide.
 
+::: {.callout-note icon="false"}
+## 🥾 Looks like bootstrapping, but isn't
+
+**DeepAR**, Amazon's forecasting model, puts an interval around every prediction by simulating many possible futures. I thought that was the bootstrap. It isn't.
+
+| | Bootstrap | DeepAR |
+|---|---|---|
+| **Draws from** | the data you observed | the distribution the model predicts |
+| **Each repeat gives** | a new version of your estimate | one possible future |
+| **The spread tells you** | how unsure you are of the estimate | how much the future could vary, if the model is right |
+
+DeepAR predicts a distribution for the next step, draws a value from it, feeds that value back in, and repeats until it reaches the end of the forecast. The authors drew 200 of these paths and read the quantiles off them. That's **Monte Carlo sampling**, and the result is best called a *prediction interval*, because it's about future values.
+
+One thing it leaves out is the uncertainty in the trained model itself. Training again on resampled data is one way to get at that. [The DeepAR paper](https://arxiv.org/pdf/1704.04110) is worth reading, and the model is also in the [Negative Binomial detour](../distributions/negative-binomial.qmd).
+:::
+
 ::: {.callout-note collapse="true"}
 ## How bad are small samples?
 I took 2,000 simulated samples of just 20 payments, and built a 95% bootstrap interval from each one. The interval contained the true **mean** only `{python} pct(cov_mean20)` of the time. For the **median** it was `{python} pct(cov_med20)`.
