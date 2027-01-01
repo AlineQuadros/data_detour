@@ -1,0 +1,602 @@
+---
+title: "Detour No. 10: Parametric vs. Non-Parametric"
+subtitle: "Do you choose the shape, or does the data?"
+description: "Parametric vs. non-parametric statistics and models: what the words mean in each, which test or model to pick, why rank tests answer a different question, and the traps."
+image: stickers/octopus-nonparametric.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+from scipy import stats
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.tree import DecisionTreeRegressor
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+def lognorm(mean, sd):
+    v = np.log(1 + (sd / mean) ** 2)
+    return np.log(mean) - v / 2, np.sqrt(v)
+
+# A/B test on a checkout page. A = the payments from Detours No. 4, 5 and 9 (mean 40, SD 60).
+# B = lower mean, higher median, fewer huge payments.
+n_ab = 5000
+(muA, sA), (muB, sB) = lognorm(40, 60), lognorm(36, 30)
+rng = np.random.default_rng(1)
+A, B = rng.lognormal(muA, sA, n_ab), rng.lognormal(muB, sB, n_ab)
+dmean = B.mean() - A.mean()
+p_t = stats.ttest_ind(B, A, equal_var=False).pvalue
+mw = stats.mannwhitneyu(B, A); p_mw, win = mw.pvalue, mw.statistic / n_ab**2
+boot = np.array([rng.choice(B, n_ab).mean() - rng.choice(A, n_ab).mean() for _ in range(4000)])
+lo, hi = np.percentile(boot, [2.5, 97.5])
+assert p_t < .001 and p_mw < .001 and hi < 0 and win > .5
+
+# Payments per hour in a cafe, 8:00 to 22:00. Same formulas as the interactive chart.
+def cafe(h): return 15 + 50 * np.exp(-((h - 13) / 1.4) ** 2 / 2) + 32 * np.exp(-((h - 19) / 1.5) ** 2 / 2)
+def straight(h): return 15 + 3 * (h - 8)
+NOISE = 8
+grid = np.linspace(8, 22, 200)
+def knn_best(x, y, xv, yv, ks):
+    fits = [KNeighborsRegressor(k).fit(x[:, None], y) for k in ks if k <= len(x)]
+    return min(fits, key=lambda f: ((f.predict(xv[:, None]) - yv) ** 2).mean())
+def error(truth, n, sims=30):
+    rng = np.random.default_rng(10); out = []
+    for _ in range(sims):
+        x = rng.uniform(8, 22, n); y = truth(x) + rng.normal(0, NOISE, n); v = max(2, n // 5)
+        line = LinearRegression().fit(x[:, None], y).predict(grid[:, None])
+        near = knn_best(x[v:], y[v:], x[:v], y[:v], [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000]).predict(grid[:, None])
+        out.append([((f - truth(grid)) ** 2).mean() for f in (line, near)])
+    return np.sqrt(np.mean(out, axis=0))
+SIZES = [10, 100, 1000, 10_000]
+err = {t.__name__: {n: error(t, n) for n in SIZES} for t in (straight, cafe)}
+```
+
+```{python}
+#| label: hero
+#| output: asis
+F = '`' * 3
+rng = np.random.default_rng(4)
+hx = np.sort(rng.uniform(8, 22, 60)); hy = cafe(hx) + rng.normal(0, 6, 60)
+X = lambda h: 10 + (h - 8) / 14 * 300
+Y = lambda v: 140 - v / 80 * 130
+def sketch(kind):
+    if kind == "line":
+        f = LinearRegression().fit(hx[:, None], hy)
+        title = "Dots with two humps, and a straight line that misses both"
+    else:
+        f = KNeighborsRegressor(6).fit(hx[:, None], hy)
+        title = "The same dots, and a flexible curve that follows both humps"
+    col = "#ff6b1a" if kind == "line" else "#1f4fd8"
+    path = "M" + " L".join(f"{X(h):.1f},{Y(v):.1f}" for h, v in zip(grid, f.predict(grid[:, None])))
+    dots = "".join(f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="3.5" fill="#161310" opacity=".45"/>' for a, b in zip(hx, hy))
+    return f'<svg class="pn-sk" viewBox="0 0 320 150" role="img" aria-label="{title}">{dots}<path d="{path}" fill="none" stroke="{col}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+print(f'''
+{F}{{=html}}
+<div class="ig">
+  <div class="ig-hero">
+    <div class="ig-title">
+      <div class="ig-kicker">Statistics Detours · Detour No. 10</div>
+      <div class="ig-name ig-name-long">Parametric</div>
+      <div class="ig-sub">vs. non-parametric</div>
+      <div class="ig-tag">Who picks the shape?</div>
+      <p class="ig-q">You, before you look? Or the data?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/octopus-nonparametric.png" alt="Cartoon octopus with a friendly face, holding a straight ruler in one arm and a bendy string in another">
+  </div>
+  <div class="pn-duo">
+    <div class="ig-card pn-p">
+      <div class="ig-h">Parametric</div>
+      <p><b>Pick the shape first.</b> The data only fills in the blanks.</p>
+      {sketch("line")}
+      <div class="pn-blank">y = <i>a</i> + <i>b</i>x</div>
+      <p>Two blanks, with 60 dots or with 60 million.</p>
+    </div>
+    <div class="ig-card pn-n">
+      <div class="ig-h">Non-parametric</div>
+      <p><b>Leave the shape open.</b> More data can draw more detail.</p>
+      {sketch("knn")}
+      <div class="pn-blank">y = average of the nearest dots</div>
+      <p>There's no fixed list of blanks. The dots are the model.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">In statistics</div>
+      <p><b>t-test, ANOVA, fitting a Normal.</b> You describe the data with a family of distributions and a few numbers.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">In statistics</div>
+      <p><b>Mann-Whitney, bootstrap, histogram.</b> You work with ranks, resampling or the data as it is.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">In models</div>
+      <p><b>Linear and logistic regression.</b> The number of parameters is set before training.</p>
+    </div>
+    <div class="ig-card">
+      <div class="ig-h">In models</div>
+      <p><b>Nearest neighbours, decision trees, random forests.</b> The model can grow with the data.</p>
+    </div>
+    <div class="ig-card ig-blue pn-full">
+      <div class="ig-h">Watch out</div>
+      <p>Non-parametric does <b>not</b> mean "no parameters", and it does <b>not</b> mean "no assumptions".</p>
+    </div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+You test a new checkout page on `{python} f"{2*n_ab:,}"` customers. A **t-test** says the new page **earns €`{python} f"{-dmean:.2f}"` less** per payment. A **Mann-Whitney test** says the new page **wins**.
+Same data. Both p-values are below 0.001. Neither test is broken.
+One compares averages, the other compares ranks. Switching to "the non-parametric version" quietly changed the question.
+:::
+
+## The intuition
+
+> **Parametric: you choose the shape, and the data fills in a fixed number of blanks. Non-parametric: you don't fix the shape in advance, so the description can get richer as the data grows.**
+
+Think of buying a suit. Off the rack, someone already decided what a suit looks like, and you only choose a few numbers: chest, waist, length. It's fast and needs few measurements. If your body is close to the standard shape, it fits well. A tailor starts from *you*. That can fit anybody, but it takes many more measurements, and a tailor who only measured your left arm will do a terrible job.
+
+The same word is used in two places, and it helps to keep them apart:
+
+| | In statistics | In models |
+|---|---|---|
+| **The question** | Do I assume the data comes from a family of distributions that a few numbers describe? | Is the number of parameters fixed before the model sees the data? |
+| **Parametric** | "Payments are log-normal. I only need μ and σ." | "Spend is a + b × age. I only need a and b." |
+| **Non-parametric** | "I'll use the ranks, or resample the data I have." | "I'll look up the most similar customers." |
+| **What you gain by assuming a shape** | Precise answers from little data | Stable, small, easy to explain |
+| **What you risk** | A confident answer built on the wrong distribution | A wrong shape that more data can't fix |
+
+It's one idea in both columns. **An assumption is free information. It helps when it's right and hurts when it's wrong.**
+
+```{mermaid}
+flowchart TB
+  Q{Did you fix the shape<br/>before seeing the data?} -->|yes| P{"Is the number of<br/>parameters fixed too?"}
+  Q -->|no, the data<br/>decides| NP["Non-parametric:<br/>ranks, bootstrap, histogram,<br/>nearest neighbours, trees"]
+  P -->|yes| PA["Parametric:<br/>t-test, Normal fit,<br/>linear regression"]
+  P -->|only for one part| SE["Semi-parametric:<br/>for example, the Cox<br/>survival model"]
+```
+
+### The statistics side
+
+Most classic parametric tests have a non-parametric cousin:
+
+::: {style="overflow-x: auto;"}
+
+| You want to | Parametric | Non-parametric |
+|---|---|---|
+| Compare two separate groups | Welch's t-test | Mann-Whitney U, permutation test |
+| Compare before and after, for the same people | Paired t-test | Wilcoxon signed-rank |
+| Compare three or more groups | ANOVA | Kruskal-Wallis |
+| Test whether two things move together | Pearson correlation | Spearman correlation |
+| Put an interval around an estimate | Formula based on a distribution | Bootstrap |
+| Describe a distribution | Fit a Normal, log-normal, … | Histogram, kernel density |
+| Estimate survival over time | Exponential or Weibull model | Kaplan-Meier curve |
+
+:::
+
+**Cousins, not twins.** A bootstrap of the mean asks the same question as a t-test. A rank test such as Mann-Whitney doesn't, which is how we got the two answers at the top of this page.
+
+### The models side
+
+Ask one question: **if I train on ten times more data, can the model get bigger?**
+
+::: {style="overflow-x: auto;"}
+
+| Model | What it keeps after training | Type |
+|---|---|---|
+| Linear and logistic regression | One number per feature, plus the intercept | Parametric |
+| Gaussian naive Bayes | Means, variances and class shares | Parametric |
+| Neural network with a fixed architecture | Its weights, maybe billions, but a fixed number | Parametric, strictly speaking |
+| Nearest neighbours (k-NN) | The whole training set | Non-parametric |
+| Decision tree, if you let it grow | As many splits as the data supports | Non-parametric |
+| Random forest, gradient boosting | Many trees | Usually called non-parametric |
+| Gaussian process, SVM with an RBF kernel | Training points, or some of them | Non-parametric |
+
+:::
+
+::: {.callout-note collapse="true"}
+## The grey areas
+**Neural networks.** With a fixed architecture, the number of weights doesn't depend on the data, so the textbook label is parametric. In practice a big network can bend into nearly any shape, and people build bigger ones when they have more data. It behaves a lot like a non-parametric model. The label tells you less here than asking "how flexible is it, compared with the data I have?"
+
+**Trees with limits.** Cap a tree at depth 3 and it can never have more than 8 leaves. That's a fixed size again, whatever the family is called.
+
+**Splines.** Fix the number of bends in advance and a spline is a regression with a few extra columns. Let the number grow with the data and it's non-parametric.
+
+So it's a scale, not two boxes. Parametric sits at the "I decided the shape" end.
+:::
+
+## On the job
+
+- **A/B tests on money.** You care about the total, so you need the mean. With thousands of users the t-test is fine, even on skewed payments. Use the bootstrap as a check.
+- **Ratings and surveys.** Is the step from 1 to 2 stars the same size as the step from 4 to 5? If you don't want to assume that, use ranks.
+- **Small, expensive samples.** With 12 loans in a pilot, a sensible assumption about the shape may be all that stands between you and "we can't say anything".
+- **Forecasting growth.** Trees can't follow a trend beyond the data they were trained on. A model with a trend in it can. [See it below](#the-forecast-that-stopped-growing).
+- **First model on a new problem.** Fit a linear or logistic regression *and* a gradient boosting model. If the flexible one wins clearly, your assumed shape is missing something. If not, keep the simple one.
+- **Explaining decisions.** "Each late payment lowers the score by 12 points" is a sentence you can only say when the model has a simple, fixed shape.
+
+{{< include _in-the-wild/parametric-nonparametric.md >}}
+
+::: {.callout-warning}
+## What happens if you pick the wrong one?
+
+::: {style="overflow-x: auto;"}
+
+| Mistake | What goes wrong |
+|---|---|
+| **A fixed shape that is wrong** | A straight line through a café's day is off by about `{python} f"{err['cafe'][100][0]:.0f}"` payments an hour with 100 observations, and by about `{python} f"{err['cafe'][10_000][0]:.0f}"` with 10,000. More data makes it *surer*, not better. |
+| **No shape, and very little data** | The model learns the noise. With 10 observations of something that really is a straight line, nearest neighbours has an error of `{python} f"{err['straight'][10][1]:.1f}"`, against `{python} f"{err['straight'][10][0]:.1f}"` for the line. |
+| **A rank test for a money decision** | You launch the page that "wins" and revenue falls by €`{python} f"{-dmean:.2f}"` per payment. |
+| **Trusting a Normal model in the tails** | Typical days look fine. The losses that matter are the extreme ones, and the model says they almost never happen. |
+| **Nearest neighbours in production** | You ship the training set with the model. Predictions get slower as the data grows, and customer records now live inside the model. |
+
+:::
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"Non-parametric means no parameters."** It means no *fixed* set of them. A big decision tree can hold thousands of numbers.
+- **"Non-parametric means no assumptions."** The standard tests and the basic bootstrap still need independent observations. Ten payments from one customer are not ten customers, and ranks won't save you.
+- **"My data isn't Normal, so the t-test is forbidden."** The t-test needs the *averages* to behave, and with enough data they do. Thomas Lumley and colleagues [tried it on very skewed medical costs](https://courses.washington.edu/b511/handouts/Lumley%20Normality%20Assumption.pdf): with samples of about 500 or more, the intervals worked close to as promised. With 65, some of them fell below 90% instead of 95%.
+- **"Mann-Whitney compares medians."** Only under an extra assumption, such as both groups having the same shape and one being shifted. In general it asks: if I pick one value from each group, which one tends to be larger? Two groups can have the same median and still give a significant result. [This paper](https://scholarlycommons.henryford.com/publichealthsciences_articles/483) collects counterexamples.
+- **"Non-parametric tests are weak."** On perfectly Normal data, Mann-Whitney needs only about 5% more observations than the t-test in large samples. With heavy tails it can need far fewer.
+- **"Parametric means simple."** A large language model has a fixed number of parameters. It's just a very large number.
+
+**Beginner mistakes**
+
+- **Letting a normality test choose your test.** With 30 rows it misses serious skew. With 30,000 it rejects over differences that don't matter. Look at a histogram and decide which question you're asking.
+- **Running both tests and reporting the one you like.** Choose before you look at the p-value.
+- **Using a rank test on tiny groups.** With 3 against 3, the smallest two-sided p-value an exact Mann-Whitney test can give is 0.10. It can never be significant at 5%.
+- **Expecting the bootstrap to create information.** Ten values resampled a million times are still ten values. If your sample contains no huge payment, neither will any of the resamples.
+- **Running nearest neighbours on raw features.** Income in euros drowns out age in years, because "near" is measured in units. Scale the features first.
+- **Mixing up the two meanings.** You can bootstrap a linear regression. The model is parametric, the interval isn't. That's perfectly normal.
+
+## The story behind it
+
+**Two projects, one statistician.** In the mid-1970s, Leo Breiman worked as a consultant on two problems for the US Environmental Protection Agency.
+
+The first was to predict the ozone level in Los Angeles 12 hours ahead, so that warnings could go out earlier. He had seven years of data and more than 450 weather variables. The team did what statisticians did: large linear regressions, then squared terms and interactions. It failed. In his words, "the false alarm rate of the final predictor was too high".
+
+The second was to tell whether a chemical contains chlorine from its mass spectrum, a kind of fingerprint. The fingerprints came in very different lengths, so the standard methods with a fixed form were hard to apply. Breiman let the data decide instead. He wrote about 1,500 yes/no questions and grew a **decision tree** from 30,000 known compounds, keeping 5,000 of them aside for testing. It was right 95% of the time, for chemicals with chlorine and without.
+
+In 2001 he turned those experiences into one of the most argued-about papers in statistics, [Statistical Modeling: The Two Cultures](https://www2.math.uu.se/~thulin/mm/breiman.pdf). One culture assumes a model for how the data was made. The other treats nature as a black box and judges a method by how well it predicts. He estimated that 98% of statisticians lived in the first. That same year he published random forests.
+
+His two cultures aren't exactly our two words. A neural network belongs to his second culture, even though its parameters are counted in advance. But his warning fits our page. When you fit a model to data, he wrote, "the conclusions are about the model's mechanism, and not about nature's mechanism". **Choose the wrong shape, and you learn a lot about the shape you chose.**
+
+**And sixteen fly sprays.** The test side has its own small beginning. In 1945 Frank Wilcoxon published a four-page paper comparing two fly sprays, with eight results each. He replaced the percentages of dead flies with their ranks and added the ranks up, to get a "rapid approximate idea" of whether the difference was real. That became the Wilcoxon rank-sum test, which is the same test as Mann-Whitney. By 2015 the paper had been [cited more than 4,000 times](https://significancemagazine.com/how-frank-wilcoxon-helped-statisticians-walk-the-non-parametric-path-2/).
+
+## The math
+
+**Parametric.** You pick a family, and every member of it is pinned down by p numbers, where p doesn't depend on how much data you have:
+
+$$
+\{\, f_\theta : \theta \in \mathbb{R}^p \,\}, \quad p \text{ fixed}
+$$
+
+::: {.eq-say}
+A set of possible shapes, where a list of p numbers, called theta, tells you which one you have. Learning means finding theta.
+:::
+
+A Normal distribution has p = 2, the mean and the standard deviation. A straight line has p = 2 as well, the intercept and the slope.
+
+**Non-parametric, for a model.** Nearest neighbours predicts with an average of what it has seen nearby:
+
+$$
+\hat{f}(x) = \frac{1}{k} \sum_{i \,\in\, N_k(x)} y_i
+$$
+
+::: {.eq-say}
+To predict at x, find the k training points closest to x and average their y values.
+:::
+
+There's no θ to store. The one number you choose, k, controls how smooth the result is. Roughly speaking, the model behaves as if it had **n/k parameters**: with 100 points and k = 5, about 20. Keep k the same and collect more data, and that number grows.
+
+**Non-parametric, for a test.** Mann-Whitney looks at every possible pair with one value from each group, and counts how often B is larger:
+
+$$
+\frac{U}{n_A\, n_B} = \text{share of pairs where B beats A}
+$$
+
+::: {.eq-say}
+U is the number of pairs that B wins, with ties counted as half. Divide by the number of pairs to get B's winning share. If it doesn't matter which group you're in, it should be close to one half.
+:::
+
+Only the order matters. Turn the biggest payment from €500 into €50,000 and U doesn't move. That makes ranks robust, and it also makes them **blind to how much money is involved**.
+
+### The same test, twice
+
+Here is the checkout experiment from the top of the page:
+
+```{python}
+#| label: ab
+#| output: asis
+small = lambda p: "p < 0.001" if p < .001 else f"p = {p:.3f}"
+print(f'''
+| | Page A (old) | Page B (new) | Higher |
+|---|---|---|---|
+| Average payment | €{A.mean():.1f} | €{B.mean():.1f} | **A** |
+| Median payment | €{np.median(A):.1f} | €{np.median(B):.1f} | **B** |
+| Share of payments above €200 | {pct((A > 200).mean(), 1)} | {pct((B > 200).mean(), 1)} | **A** |
+''')
+print('::: {style="overflow-x: auto;"}\n')
+print(f'''
+| Method | What it asks | Result |
+|---|---|---|
+| Welch's t-test | Is the average different? | B is €{-dmean:.2f} lower, {small(p_t)} |
+| Bootstrap of the means (non-parametric) | Is the average different? | B is between €{-hi:.2f} and €{-lo:.2f} lower (95% interval) |
+| Mann-Whitney (non-parametric) | Which page tends to have the larger payment? | B wins {pct(win)} of pairs, {small(p_mw)} |
+''')
+print(':::\n')
+```
+
+On the new page, the typical payment is larger and very large payments are rarer. The t-test and the bootstrap agree, because they ask about the same thing. Mann-Whitney disagrees, because it doesn't.
+
+If you're paid in euros, listen to the average. If you want to know what a typical customer experiences, listen to the ranks.
+
+::: {.callout-note collapse="true"}
+## Where does "5% more data" come from?
+Statisticians compare two tests by how many observations each needs to reach the same power in large samples. On Normal data, Mann-Whitney's efficiency compared with the t-test is 3/π ≈ 0.955. So 1,000 observations with Mann-Whitney are worth about 955 with the t-test.
+
+The comparison assumes that one group is a shifted copy of the other. Under that assumption, the efficiency never falls below 0.864 for *any* shape of distribution, and for heavy-tailed data it goes well above 1. That's why ranks are a good deal when a shift is what you're looking for. In our checkout test, the groups have different shapes, so the comparison doesn't apply.
+:::
+
+::: {.callout-note collapse="true"}
+## The price of leaving the shape open
+If the assumed shape is right, the squared error of a parametric model typically shrinks like 1/n. Ten times the data, a tenth of the error.
+
+A non-parametric method pays for its freedom. For a smooth curve with d features, the best possible rate is
+
+$$
+\text{squared error} \propto n^{-4/(4+d)}
+$$
+
+With one feature, ten times the data cuts the error by a factor of about `{python} f"{10**(4/5):.1f}"`. With ten features, by a factor of only `{python} f"{10**(4/14):.1f}"`. In many dimensions, even your nearest neighbour is far away. This is the **curse of dimensionality**, and it's the best argument for bringing some assumptions along.
+
+("Smooth" here means that the curve has two well-behaved derivatives.)
+:::
+
+## Play with it
+
+Each dot is one hour in a café: the time of day, and how many card payments came in. The **orange line** is a linear regression. The **blue curve** averages the nearest neighbours. The dashed line is the truth, which you'd never see in real life.
+
+```{=html}
+<div class="cp-play">
+  <div class="pn-truth" role="group" aria-label="What the truth looks like">
+    <button type="button" id="pn-rush" aria-pressed="true">Lunch and dinner rush</button>
+    <button type="button" id="pn-line" aria-pressed="false">Steady climb</button>
+  </div>
+  <div class="cp-controls">
+    <label>Hours observed, n <output id="pn-no"></output><input type="range" id="pn-n" min="0" max="8" step="1" value="4"></label>
+    <label>Neighbours to average, k <output id="pn-ko"></output><input type="range" id="pn-k" min="0" max="8" step="1" value="2"></label>
+  </div>
+  <button type="button" class="ev-go" id="pn-go">Draw new data</button>
+  <canvas id="pn-c" role="img"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key cp-hit"></i>straight line (parametric)</span>
+    <span><i class="cp-key cp-false"></i>nearest neighbours (non-parametric)</span>
+    <span><i class="cp-key cp-miss"></i>the truth, dashed</span>
+  </div>
+  <p class="cp-read" id="pn-t" aria-live="polite"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("pn-" + id);
+  const NS = [6, 12, 25, 50, 100, 200, 400, 800, 1600], KS = [1, 2, 5, 10, 20, 50, 100, 200, 400];
+  const hump = (h, c, w) => Math.exp(-(((h - c) / w) ** 2) / 2);
+  const truths = { rush: h => 15 + 50 * hump(h, 13, 1.4) + 32 * hump(h, 19, 1.5), line: h => 15 + 3 * (h - 8) };
+  let which = "rush", seed = 3, raw;
+  function collect() {
+    let a = seed * 2654435761 >>> 0;
+    const u = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    raw = Array.from({ length: 1600 }, () => [8 + 14 * u(), 8 * Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u())]);
+  }
+  const grid = Array.from({ length: 281 }, (_, i) => 8 + i * .05);
+  function neighbours(pts, k) {
+    // points sorted by time, so the k nearest are always a sliding window
+    const s = [...pts].sort((a, b) => a[0] - b[0]); let i = 0;
+    return grid.map(h => {
+      while (i + k < s.length && Math.abs(s[i + k][0] - h) < Math.abs(s[i][0] - h)) i++;
+      let t = 0; for (let j = i; j < i + k; j++) t += s[j][1]; return t / k;
+    });
+  }
+  function draw() {
+    const n = NS[+$("n").value], k = Math.min(KS[+$("k").value], n), f = truths[which];
+    const pts = raw.slice(0, n).map(([h, e]) => [h, f(h) + e]);
+    const mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+    const b = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0);
+    const line = grid.map(h => my + b * (h - mx)), near = neighbours(pts, k);
+    const off = g => Math.sqrt(g.reduce((s, v, i) => s + (v - f(grid[i])) ** 2, 0) / grid.length);
+    $("no").textContent = n.toLocaleString("en-GB"); $("ko").textContent = k + (k === n ? " (all of them)" : "");
+    const c = $("c"), w = c.clientWidth, h = w < 520 ? 280 : 340, dpr = window.devicePixelRatio || 1;
+    c.style.height = h + "px"; c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const L = 36, R = 10, T = 10, B = 42, top = 90, X = v => L + (v - 8) / 14 * (w - L - R), Y = v => T + (1 - v / top) * (h - T - B);
+    g.font = "700 13px Nunito, sans-serif"; g.fillStyle = "#161310"; g.textBaseline = "middle"; g.textAlign = "right";
+    for (const v of [0, 20, 40, 60, 80]) { g.strokeStyle = "#e9dfcc"; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillText(v, L - 6, Y(v)); }
+    g.textBaseline = "top";
+    for (const v of [8, 11, 14, 17, 20, 22]) { g.textAlign = v === 8 ? "left" : v === 22 ? "right" : "center"; if (v !== 20 || w > 420) g.fillText(v + ":00", X(v), h - B + 6); }
+    g.textAlign = "center"; g.fillText("time of day (up: payments per hour)", (L + w - R) / 2, h - 16);
+    g.save(); g.beginPath(); g.rect(L, T, w - L - R, h - T - B); g.clip();
+    g.fillStyle = "#8a7a5c"; g.globalAlpha = n > 300 ? .3 : .6;
+    for (const p of pts) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), n > 300 ? 2 : 3.5, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.lineJoin = "round";
+    const curve = (ys, color, width, dash) => { g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash); g.beginPath(); ys.forEach((v, i) => g[i ? "lineTo" : "moveTo"](X(grid[i]), Y(v))); g.stroke(); g.setLineDash([]); };
+    curve(near, "#1f4fd8", 3.5, []); curve(line, "#ff6b1a", 4.5, []); curve(grid.map(f), "#161310", 2, [6, 5]);
+    g.restore();
+    const el = off(line), en = off(near), eff = n / k;
+    $("t").innerHTML = `Distance from the truth: the line is off by <b>${el.toFixed(1)}</b> payments an hour, nearest neighbours by <b>${en.toFixed(1)}</b>. ${el < en ? "The line wins." : "Nearest neighbours wins."} The line has <b>2</b> parameters. Nearest neighbours behaves as if it had about <b>${eff < 10 ? +eff.toFixed(1) : Math.round(eff).toLocaleString("en-GB")}</b>.`;
+    c.setAttribute("aria-label", "Payments per hour by time of day, with a straight line and a nearest-neighbour curve. " + $("t").textContent);
+  }
+  ["n", "k"].forEach(i => $(i).addEventListener("input", draw));
+  ["rush", "line"].forEach(t => $(t).addEventListener("click", () => { which = t; ["rush", "line"].forEach(o => $(o).setAttribute("aria-pressed", o === t)); draw(); }));
+  $("go").addEventListener("click", () => { seed++; collect(); draw(); });
+  collect();
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+**Things to try**
+
+- With the rush on, push n to 1,600. The line doesn't improve. It was never allowed to bend.
+- Switch to the steady climb. Now your assumption is true, and the line usually wins, even with a handful of dots.
+- Set k to 1. The blue curve passes through every dot and learns the noise too.
+- Set k as high as it goes with few dots. Nearest neighbours averages everybody, and you get a flat line.
+
+That last pair is the trade-off between variance and bias. It will get its own detour.
+
+Here is the same experiment repeated `{python} 30` times per cell, with k chosen on held-out data. Each number is the typical distance from the truth, in payments per hour:
+
+```{python}
+#| label: race
+#| output: asis
+def cells(name):
+    for n in SIZES:
+        l, k = err[name][n]
+        a, b = f"{l:.1f}", f"{k:.1f}"
+        yield (f"**{a}**", b) if l < k else (a, f"**{b}**")
+print('::: {style="overflow-x: auto;"}\n')
+print("| Hours observed | Steady climb: line | Steady climb: neighbours | Rush: line | Rush: neighbours |\n|---|---|---|---|---|")
+for n, s, c in zip(SIZES, cells("straight"), cells("cafe")):
+    print(f"| {n:,} | {s[0]} | {s[1]} | {c[0]} | {c[1]} |")
+print('\n:::\n')
+```
+
+When the assumption is right, the line wins at every size. When it's wrong, the line gets stuck, and no amount of data gets it out.
+
+## How to choose
+
+**For a test, start from the question, not from the histogram:**
+
+```{mermaid}
+flowchart TB
+  Q{Is it about averages<br/>or totals, like revenue?} -->|yes| M{Lots of independent<br/>observations?}
+  Q -->|no| W{What then?}
+  W -->|which group tends<br/>to be higher| R["Rank test:<br/>Mann-Whitney"]
+  W -->|medians or<br/>percentiles| BQ["Bootstrap<br/>the median"]
+  M -->|yes| T["Welch's t-test,<br/>bootstrap as a check"]
+  M -->|no| K{Very skewed?}
+  K -->|no| T2[Welch's t-test]
+  K -->|yes| S["Collect more data, or<br/>model the skew, for<br/>example as log-normal"]
+```
+
+**For a model, start from what you know and how much data you have:**
+
+```{mermaid}
+flowchart TB
+  A{Do you have a good reason<br/>to believe in a shape?} -->|yes| B["Parametric model,<br/>then check the residuals"]
+  A -->|no| C{Plenty of data for<br/>the number of features?}
+  C -->|no| D["Simple parametric model:<br/>its assumptions keep it stable"]
+  C -->|yes| E{Will you predict outside<br/>the range you trained on?}
+  E -->|yes| F["A model with an explicit<br/>trend, maybe with trees<br/>on what is left over"]
+  E -->|no| G["Trees or boosting, with a<br/>simple model as baseline"]
+```
+
+### The forecast that stopped growing
+
+A business grows by about the same amount every month. Train on the first 24 months, then predict the next 12:
+
+```{python}
+#| label: fig-growth
+#| fig-cap: "Two years of training data, then one year of forecasts. The tree repeats the last level it saw."
+#| fig-alt: "Monthly payment volume rising steadily. After month 24 the linear forecast keeps rising with the real values, and the tree forecast is a flat line."
+rng = np.random.default_rng(3)
+mth = np.arange(1, 37); vol = 100 + 5 * mth + rng.normal(0, 5, 36)
+tr = mth <= 24; M = mth[:, None]
+lin = LinearRegression().fit(M[tr], vol[tr]); tree = DecisionTreeRegressor(min_samples_leaf=2, random_state=0).fit(M[tr], vol[tr])
+fig, ax = plt.subplots(figsize=(8, 4))
+fig.patch.set_facecolor("#fffdf8"); ax.set_facecolor("#fffdf8")
+ax.axvspan(24.5, 36.5, color="#f4e9d8", lw=0)
+ax.scatter(mth, vol, s=26, color="#161310", alpha=.6, lw=0, label="what really happened")
+ax.plot(mth, lin.predict(M), color="#ff6b1a", lw=3, label="linear regression")
+ax.step(mth, tree.predict(M), where="mid", color="#1f4fd8", lw=3, label="decision tree")
+ax.text(30.5, 103, "forecast", ha="center", weight="bold")
+ax.set_xlabel("Month"); ax.set_ylabel("Payments (thousands)")
+ax.spines[["top", "right"]].set_visible(False); ax.legend(frameon=False, loc="upper left")
+plt.show()
+gap_tree = vol[-1] - tree.predict(M)[-1]; gap_lin = abs(vol[-1] - lin.predict(M)[-1])
+assert tree.predict(M).max() <= vol[tr].max()
+```
+
+By month 36 the tree is `{python} f"{gap_tree:.0f}"` thousand payments too low. It averages what it has seen, and it has never seen growth beyond month 24. The line lands within `{python} int(np.ceil(gap_lin))` thousand, because it *assumed* that growth continues. That's only an assumption too. If growth had stopped, the tree would have looked like the genius.
+
+::: {.callout-important icon="false"}
+## 🔍 The "which one am I using, and should I?" checklist
+
+**1. Say the question in words.** "Average revenue per user" and "does B tend to beat A" need different tests.
+
+**2. Write down the shape you're assuming.** If you can't name one, find out which one your method assumes for you.
+
+**3. Plot it.** A histogram for a distribution. Residuals against each feature for a model. A curve in the residuals means that the shape is wrong.
+
+**4. Ask what ten times more data would do.** If the error is stuck, loosen the shape. If training is great and testing is poor, you need more shape or more data.
+
+**5. Run the other one as a check.** A t-test next to a bootstrap, a regression next to boosting. If they agree, relax. If they disagree, you've learned something.
+
+**6. Check independence either way.** No choice on this page fixes repeated customers.
+:::
+
+Want to see which type a model is? Train it on more data and count what it keeps:
+
+```{python}
+#| echo: true
+#| code-fold: false
+rng = np.random.default_rng(10)
+print(f"{'rows':>7} {'line':>6} {'tree leaves':>12} {'neighbours':>11}")
+for n in [100, 1_000, 10_000]:
+    hour = rng.uniform(8, 22, (n, 1))
+    payments = cafe(hour[:, 0]) + rng.normal(0, 8, n)
+    line = LinearRegression().fit(hour, payments)
+    tree = DecisionTreeRegressor(min_samples_leaf=5).fit(hour, payments)
+    knn = KNeighborsRegressor(5).fit(hour, payments)
+    print(f"{n:>7,} {line.coef_.size + 1:>6} {tree.get_n_leaves():>12,} {knn.n_samples_fit_:>11,}")
+```
+
+The line keeps two numbers, always. The tree adds leaves. Nearest neighbours keeps every row.
+
+## Where this leads
+
+```{mermaid}
+flowchart TB
+  D["Normal, log-normal,<br/>Poisson and friends"] -->|families with<br/>a few parameters| PN((Parametric vs.<br/>non-parametric))
+  PN -->|why does the t-test<br/>survive skewed data?| CLT[Central Limit Theorem]
+  PN -->|too stiff or<br/>too flexible?| BV[Bias vs variance]
+  CLT -->|intervals without<br/>a formula| BO[Bootstrap]
+  click D "../distributions/index.html"
+```
+
+Every page in the [Probability Detours](../distributions/index.qmd) is about a parametric family. A [Poisson](../distributions/poisson.qmd) has one blank to fill in, a [Normal](../distributions/normal.qmd) has two. Choosing one of them is the parametric bet. And how sure you can be of what you fill in is the topic of [No. 9: Expectation and Variance](expectation-variance.qmd).
+
+## Watch and read
+
+- [Statistical Modeling: The Two Cultures](https://www2.math.uu.se/~thulin/mm/breiman.pdf) by Leo Breiman (2001): the ozone and chlorine stories, and a strong opinion on every page. The [published version](https://projecteuclid.org/journals/statistical-science/volume-16/issue-3/Statistical-Modeling--The-Two-Cultures-with-comments-and-a/10.1214/ss/1009213726.full) comes with replies from other statisticians. Read those too.
+- [The Importance of the Normality Assumption in Large Public Health Data Sets](https://courses.washington.edu/b511/handouts/Lumley%20Normality%20Assumption.pdf) by Thomas Lumley and colleagues (2002): what to send to anyone who says you can't run a t-test on skewed data.
+- [How Frank Wilcoxon helped statisticians walk the non-parametric path](https://significancemagazine.com/how-frank-wilcoxon-helped-statisticians-walk-the-non-parametric-path-2/) in Significance magazine: the fly sprays and what came after.
+- [Bootstrapping Main Ideas!!!](https://www.youtube.com/watch?v=Xz0x-8-cgaQ) by StatQuest: resampling, step by step.
+- [K-nearest neighbors, Clearly Explained](https://www.youtube.com/watch?v=HVXime0nQeI) by StatQuest: the simplest non-parametric model there is.
+- [A Visual Introduction to Machine Learning](https://r2d3.us/visual-intro-to-machine-learning-part-1/) by R2D3: scroll and watch a decision tree grow from the data.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+"The data isn't Normal, so I used the non-parametric test."
+
+Careful. You may have just changed the question.
+
+I simulated an A/B test on a checkout page, with `{python} f"{2*n_ab:,}"` skewed payments:
+
+→ t-test: the new page earns €`{python} f"{-dmean:.2f}"` less per payment (p < 0.001)
+→ Mann-Whitney: the new page wins (p < 0.001)
+
+Both are right. The typical payment went up, and very large payments became rarer. Ranks see the first part. Averages see the second.
+
+If the decision is about revenue, you need the average, and with thousands of users a t-test handles the skew. If you don't trust it, bootstrap the mean. That's non-parametric too, and it asks the same question.
+
+Parametric or non-parametric is the second choice. The first one is: what do I want to know?
+:::

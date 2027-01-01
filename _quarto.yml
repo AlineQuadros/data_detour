@@ -58,6 +58,8 @@ website:
           contents:
             - text: "No. 9 · Expectation and variance"
               href: statistics/expectation-variance.qmd
+            - text: "No. 10 · Parametric vs. non-parametric"
+              href: statistics/parametric-nonparametric.qmd
     - title: "Model Detours"
       contents:
         - text: "All model detours"
