@@ -146,16 +146,14 @@ Which one do you need?
 
 ```{mermaid}
 flowchart TB
-  R{Can you assign<br/>people at random?} -->|no| O["Not an A/B test.<br/>You need causal methods<br/>for observational data"]
-  R -->|yes| T{Do you trust<br/>your test setup?}
-  T -->|no, or it's new| AA[A/A test]
-  AA -->|false alarms<br/>near 5%| H
-  AA -->|too many<br/>false alarms| FX[Fix the setup first]
-  FX --> AA
-  T -->|yes| H{How many<br/>new versions?}
+  R([Can you assign<br/>people at random?]) -->|no| O["Not an A/B test.<br/>Look into<br/>causal inference"]
+  R -->|yes| T([Do you trust<br/>your test setup?])
+  T -->|no, or<br/>it's new| AA["A/A tests. Fix the<br/>setup until false<br/>alarms are near 5%"]
+  AA --> H
+  T -->|yes| H([How many<br/>new versions?])
   H -->|one| AB[A/B test]
-  H -->|several| N{Enough users<br/>for every group?}
-  N -->|yes| ABC["A/B/C test, with a<br/>correction for<br/>several comparisons"]
+  H -->|several| N([Enough users<br/>for every group?])
+  N -->|yes| ABC["A/B/C test, with<br/>a stricter bar"]
   N -->|no| P[Pick your best idea]
   P --> AB
 ```
@@ -538,8 +536,7 @@ flowchart TB
   BE["Bernoulli<br/>and Binomial"] -->|conversion<br/>rates| T
   T -->|what does<br/>p = 0.03 say?| PV[p-values]
   T -->|how many users<br/>do I need?| MDE["Effect sizes<br/>and MDE"]
-  T -->|no formula for<br/>my metric?| BS[Bootstrapping]
-  T -->|can't<br/>randomize?| CI[Causal inference]
+  MDE -->|no formula for the<br/>noise in my metric?| BS[Bootstrapping]
   click EV "expectation-variance.html"
   click BE "../distributions/binomial.html"
 ```
