@@ -23,7 +23,8 @@ These detours are my way back to the tools that answer that: what a p-value actu
 | Your question | Detour |
 |---|---|
 | How much can I trust this average? Do I need the standard deviation or the standard error? | [No. 9: Expectation and Variance](expectation-variance.qmd) |
+| How big is this effect? Could my test even have seen it? | [No. 13: Effect Sizes and MDE](effect-size-mde.qmd) |
 
 ## Coming up
 
-The Central Limit Theorem, what a p-value actually means, A/B testing and peeking, statistical power, confidence intervals, and what makes an estimator biased.
+The Central Limit Theorem, what a p-value actually means, A/B testing and peeking, confidence intervals, and what makes an estimator biased.
