@@ -58,6 +58,10 @@ website:
           contents:
             - text: "No. 9 · Expectation and variance"
               href: statistics/expectation-variance.qmd
+        - section: "Testing and experiments"
+          contents:
+            - text: "No. 13 · Effect sizes and MDE"
+              href: statistics/effect-size-mde.qmd
     - title: "Model Detours"
       contents:
         - text: "All model detours"

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420">
+<defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="13" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 -3.2 1.95" result="dots"/>
+<feComposite in="dots" in2="SourceAlpha" operator="in" result="d2"/>
+<feComponentTransfer in="d2" result="d3"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d3"/></feMerge></filter></defs>
+<g filter="url(#grain)" stroke-linejoin="round" stroke-linecap="round">
+<!-- legs and shoes -->
+<path d="M118,326 L112,372 M196,326 L202,372" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M116,368 q-40,-4 -40,26 h48 z M198,368 q40,-4 40,26 h-48 z" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="6"/>
+<!-- tape: one tick every 24px, pulled out to the right -->
+<path d="M230,268 H500 V316 H230 Z" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M286,272 v16 M310,272 v24 M334,272 v16 M358,272 v24 M382,272 v16 M406,272 v24 M430,272 v16 M454,272 v24" stroke="#1a1a1a" stroke-width="5" fill="none"/>
+<path d="M500,258 v82" stroke="#1a1a1a" stroke-width="14"/>
+<!-- body: the case -->
+<path d="M110,84 H190 Q268,84 268,166 V302 Q268,330 240,330 H62 Q34,330 34,302 V160 Q34,84 110,84 Z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="8"/>
+<path d="M60,214 V166 Q62,116 106,112" stroke="#ffb56b" stroke-width="9" fill="none"/>
+<circle cx="151" cy="208" r="82" fill="#1f4fd8" stroke="#1a1a1a" stroke-width="7"/>
+<path d="M92,180 q14,-30 44,-36" stroke="#5d86f0" stroke-width="7" fill="none"/>
+<!-- face -->
+<ellipse cx="128" cy="200" rx="19" ry="25" fill="#fff" stroke="#1a1a1a" stroke-width="5"/><ellipse cx="180" cy="200" rx="19" ry="25" fill="#fff" stroke="#1a1a1a" stroke-width="5"/>
+<circle cx="135" cy="205" r="11" fill="#1a1a1a"/><circle cx="187" cy="205" r="11" fill="#1a1a1a"/><circle cx="139" cy="200" r="4" fill="#fff"/><circle cx="191" cy="200" r="4" fill="#fff"/>
+<path d="M106,164 q16,-13 34,-3 M170,158 q18,-10 34,4" stroke="#1a1a1a" stroke-width="7" fill="none"/>
+<path d="M132,244 q22,24 44,0 z" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<!-- left arm on hip, right arm holding a tiny coin over the tape -->
+<path d="M36,236 C2,250 4,292 38,296" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<path d="M266,196 C330,214 380,206 410,186" stroke="#1a1a1a" stroke-width="8" fill="none"/>
+<circle cx="416" cy="182" r="14" fill="#fbf1e1" stroke="#1a1a1a" stroke-width="6"/>
+<circle cx="446" cy="160" r="24" fill="#ff6b1a" stroke="#1a1a1a" stroke-width="6"/>
+<text x="446" y="169" font-family="Nunito,Arial,sans-serif" font-weight="800" font-size="26" text-anchor="middle" fill="#1a1a1a">€</text>
+<path d="M446,206 v44 M434,238 l12,12 l12,-12" stroke="#1a1a1a" stroke-width="5" fill="none" stroke-dasharray="none"/>
+</g></svg>

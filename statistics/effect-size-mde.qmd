@@ -1,0 +1,522 @@
+---
+title: "Detour No. 13: Effect Sizes and MDE"
+subtitle: "How big is it, and could you have seen it?"
+description: "Effect sizes and the minimum detectable effect (MDE): how big a difference is, how small a difference your test can see, why underpowered winners exaggerate, and why so few people use these ideas."
+image: stickers/tape-effectsize.png
+resources:
+  - stickers/*.png
+---
+
+```{python}
+#| label: setup
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+
+def pct(x, d=0): return f"{100*x:.{d}f}%"
+Phi, phi = stats.norm.cdf, stats.norm.pdf
+za, zb = stats.norm.ppf(0.975), stats.norm.ppf(0.80)   # 1.96 and 0.84
+k = za + zb                                            # 2.80
+
+# Card payments, as in Detours No. 4, 5 and 9: mean 40, SD 60
+m, s = 40, 60
+def se(n, sd=s): return sd * np.sqrt(2 / n)            # difference of two averages, n per group
+def mde(n, sd=s): return k * se(n, sd)
+def need(delta, sd=s): return int(np.ceil(2 * (k * sd / delta) ** 2))
+def power(delta, n, sd=s):
+    z = delta / se(n, sd); return float(Phi(z - za) + Phi(-z - za))
+def exaggeration(delta, n, sd=s):
+    """Average size of a significant estimate, divided by the truth."""
+    z = delta / se(n, sd)
+    tot = z * Phi(z - za) + phi(za - z) - z * Phi(-za - z) + phi(za + z)
+    return float(tot / power(delta, n, sd) / z)
+def sign_error(delta, n, sd=s):
+    z = delta / se(n, sd); return float(Phi(-za - z) / power(delta, n, sd))
+
+# Significant but tiny: 20 cents with a million users per group
+big_n, tiny = 1_000_000, 0.20
+p_tiny = 2 * stats.norm.sf(tiny / se(big_n))
+
+# The button study: 32 clicks of 445 visits against 53 of 474
+c0, n0, c1, n1 = 32, 445, 53, 474
+p0, p1 = c0 / n0, c1 / n1; lift = p1 / p0 - 1
+pbar = (c0 + c1) / (n0 + n1)
+p_btn = 2 * stats.norm.sf((p1 - p0) / np.sqrt(pbar * (1 - pbar) * (1 / n0 + 1 / n1)))
+mde_btn = k * np.sqrt(p0 * (1 - p0) * (1 / n0 + 1 / n1)) / p0
+n_btn2 = int(np.ceil(2 * p0 * (1 - p0) * (k / (0.02 * p0)) ** 2))
+assert abs(lift - 0.555) < 0.001 and abs(p_btn - 0.037) < 0.001
+
+# The physicians' aspirin study
+a_t, N_t, a_c, N_c = 104, 11037, 189, 11034
+r_t, r_c = a_t / N_t, a_c / N_c
+phi_r = abs(a_t * (N_c - a_c) - a_c * (N_t - a_t)) / np.sqrt(N_t * N_c * (a_t + a_c) * (N_t + N_c - a_t - a_c))
+nnt = 1 / (r_c - r_t)
+
+# An underpowered test: a true uplift of 1 euro with 2,000 users per group
+nu, du = 2000, 1.0
+floor = za * se(nu)
+```
+
+```{python}
+#| label: hero
+#| output: asis
+def fish(cx, cy, h, caught):
+    """A fish whose body height is h pixels."""
+    w = h * 0.72
+    look = 'fill="#ff6b1a" stroke="#161310"' if caught else 'fill="#fffaf2" stroke="#161310" stroke-dasharray="5 4"'
+    sw = 3 if h > 20 else 2
+    if h <= 20 and not caught: look = 'fill="#fffaf2" stroke="#161310"'
+    eye = f'<circle cx="{cx-w*.5:.1f}" cy="{cy-h*.12:.1f}" r="{max(h*.06,1.4):.1f}" fill="#161310"/>'
+    return (f'<path d="M{cx+w*.72:.1f},{cy:.1f} L{cx+w*1.3:.1f},{cy-h*.36:.1f} L{cx+w*1.3:.1f},{cy+h*.36:.1f} Z" {look} stroke-width="{sw}" stroke-linejoin="round"/>'
+            f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{w:.1f}" ry="{h/2:.1f}" {look} stroke-width="{sw}"/>{eye}')
+
+def net(n):
+    px, W, H = 11, 264, 250                      # 11 pixels per euro, for the holes and for the fish
+    gap = mde(n) * px
+    grid = "".join(f"M{x:.1f},0 V{H} " for x in np.arange(gap / 2, W, gap)) + "".join(f"M0,{y:.1f} H{W} " for y in np.arange(gap / 2, H, gap))
+    sw = 4 if gap > 50 else 2.2 if gap > 15 else 1
+    f = ""
+    for d, cx, cy in [(10, 104, 82), (3, 76, 190), (1, 196, 190)]:
+        f += fish(cx, cy, d * px, d >= mde(n))
+        ty = cy + d * px / 2 + 20 if d < 10 else cy + 6
+        f += f'<text x="{cx+8}" y="{ty:.0f}" text-anchor="middle" class="es-lab">€{d}</text>'
+    rows = "".join(f'<li><span>€{d} uplift</span><b>{pct(power(d, n)) if power(d, n) < .995 else "over 99%"}</b></li>' for d in (1, 3, 10))
+    return f'''<div class="es-net"><div class="ig-h">{n:,} users per group</div>
+<svg viewBox="0 0 {W} {H}" role="img" aria-label="A net with holes {mde(n):.2f} euros wide. Fish that are smaller slip through."><path d="{grid}" stroke="#1f4fd8" stroke-width="{sw}" fill="none" opacity=".75"/>{f}</svg>
+<p class="es-mde">MDE: €{mde(n):.2f}</p><p class="es-sub">Chance of catching a real…</p><ul>{rows}</ul></div>'''
+
+def bells(d):
+    x = np.linspace(-3, 3 + d, 90); X = lambda v: 10 + (v + 3) / (6 + d) * 280
+    def curve(c, col, op): 
+        pts = " ".join(f"{X(v):.1f},{112 - 92*np.exp(-(v-c)**2/2):.1f}" for v in x)
+        return f'<polygon points="10,112 {pts} 290,112" fill="{col}" fill-opacity="{op}" stroke="#161310" stroke-width="2.5"/>'
+    return f'''<svg viewBox="0 0 300 132" role="img" aria-label="Two overlapping bell curves with an arrow between their centres">{curve(0,"#1f4fd8",.75)}{curve(d,"#ff6b1a",.75)}
+<path d="M{X(0):.1f},12 V112 M{X(d):.1f},12 V112" stroke="#161310" stroke-width="2" stroke-dasharray="4 4"/><path d="M{X(0)+3:.1f},10 H{X(d)-3:.1f} m-7,-6 l7,6 l-7,6" stroke="#161310" stroke-width="3.5" fill="none"/></svg>'''
+
+F = '`' * 3
+print(f'''
+{F}{{=html}}
+<style>
+.es-two {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }}
+.es-two .ig-card svg {{ display: block; width: 100%; max-width: 340px; margin: 8px auto 0; }}
+.es-two .ig-card p {{ font-size: 1rem; }}
+.es-recipe {{ font-family: "Anton", Impact, sans-serif; font-size: clamp(1.25rem, 2.6vw, 1.7rem); line-height: 1.35; margin-top: 10px; }}
+.es-recipe span {{ display: inline-block; border-bottom: 4px solid #ff6b1a; }}
+.es-nets {{ margin-top: 20px; }}
+.es-row {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 12px; }}
+.es-net svg {{ display: block; width: 100%; border: 3px solid #161310; border-radius: .8rem; background: #dce5fb; margin-top: 8px; }}
+.es-lab {{ font: 800 16px Nunito, sans-serif; fill: #161310; paint-order: stroke; stroke: #dce5fb; stroke-width: 5px; }}
+.es-net .ig-h {{ font-size: 1.05rem; }}
+.ig-card p.es-mde {{ font-family: "Anton", Impact, sans-serif; font-size: 1.5rem; margin: 10px 0 0; line-height: 1.2; }}
+.ig-card p.es-sub {{ margin: 4px 0 0; font-size: .9rem; }}
+.es-net ul {{ list-style: none; margin: 2px 0 0; padding: 0; font-size: .95rem; }}
+.es-net li {{ display: flex; justify-content: space-between; border-top: 1px dashed #b9ab92; padding: 3px 0; }}
+#es-c {{ display: block; width: 100%; }}
+@media (max-width: 700px) {{ .es-two, .es-row {{ grid-template-columns: minmax(0, 1fr); }} .es-net svg {{ max-width: 320px; }} }}
+</style>
+<div class="ig column-page">
+  <div class="ev-head">
+    <div>
+      <div class="ig-kicker">Statistics Detours · Detour No. 13</div>
+      <div class="ig-name ig-name-long">Effect size &amp; MDE</div>
+      <p class="ig-q">How big is it? And could you have seen it?</p>
+    </div>
+    <img class="ig-mascot" src="stickers/tape-effectsize.png" alt="Cartoon tape measure with a friendly face, holding a tiny coin over its tape to see how big it is">
+  </div>
+  <div class="es-two">
+    <div class="ig-card"><div class="ig-h">Effect size: how big is it?</div>{bells(1.5)}<p>The distance between the two groups, in units you can judge.</p></div>
+    <div class="ig-card"><div class="ig-h">MDE: how small can I see?</div><div class="es-recipe">MDE ≈ <span>2.8</span> × <span>SD</span> × √(2 / <span>n</span>)</div><p>The minimum detectable effect is the smallest true effect your test will catch 80% of the time. Noisy data makes it bigger. More users per group (n) make it smaller.</p></div>
+  </div>
+  <div class="ig-card es-nets"><div class="ig-h">Your test is a net. The MDE is the size of its holes.</div>
+    <p>Average payments of €{m}, with a standard deviation of €{s}. Holes and fish are drawn to the same scale. Orange fish are bigger than the holes.</p>
+    <div class="es-row">{net(1_000)}{net(10_000)}{net(100_000)}</div>
+  </div>
+</div>
+{F}
+''')
+```
+
+::: {.hook}
+A 2023 study found that rounding a button's corners gave it **55% more clicks**, with p = 0.037. Three later tests with millions of users found lifts of **0.2% to 0.7%**, too small to tell from zero.
+The warning was there from the start. With 919 visits, that study could only reliably detect lifts of about **`{python} pct(mde_btn)`**.
+:::
+
+## The intuition
+
+> **The effect size tells you how big a difference is. The MDE tells you how big it has to be before your test will notice.**
+
+A p-value answers neither question. It mixes the size of the effect with the amount of data, so a big effect in a small test and a tiny effect in a huge test can give the same p-value.
+
+- **Effect size** is any number that says *how much*: €1 more per payment, 2 points more accuracy, 45% fewer heart attacks. You estimate it from data, so it comes with a confidence interval.
+- **Power** is the chance that your test finds an effect, if an effect of that size is really there.
+- **Minimum detectable effect (MDE)** is the smallest true effect your test finds with a power you chose, usually 80%. You know it *before* you collect any data.
+
+Look at the nets at the top. With 1,000 users per group the holes are €`{python} f"{mde(1000):.1f}"` wide. A real uplift of €1 swims straight through: you'd catch it `{python} pct(power(1, 1000))` of the time. If you then report "no effect", you've described your net, not the fish.
+
+The picture simplifies one thing. A real net either holds a fish or it doesn't, but a test works with chances. An effect the size of the MDE still gets away one time in five, and a smaller one is sometimes caught by luck. [Those lucky catches are a problem of their own](#the-winners-curse-when-a-weak-test-finds-something).
+
+### Plan with it
+
+```{mermaid}
+flowchart TB
+  A[What is the smallest effect<br/>that would change<br/>your decision?] --> B{Is your MDE<br/>that small or smaller?}
+  B -->|yes| RUN[Run the test]
+  B -->|no| C{Can you shrink it?}
+  C -->|more users<br/>or more time| B
+  C -->|less noisy<br/>metric| B
+  C -->|no| D{Could you test<br/>a bolder change?}
+  D -->|yes| B
+  D -->|no| E["Don't run it as a test.<br/>Decide another way,<br/>and say so"]
+```
+
+### Which effect size?
+
+::: {style="overflow-x: auto;"}
+
+| You compare | Say how big with | For example |
+|---|---|---|
+| Two averages | The difference, in its own units | €1 more per payment |
+| Two averages, for people who know the baseline | Relative lift | +2.5% on €40 |
+| Two averages on scales nobody knows | **Cohen's d**: the difference divided by the standard deviation | d = 0.5 on a satisfaction score |
+| Two rates | Percentage points **and** the relative change | 7.0% to 7.7%: +0.7 points, +10% |
+| Two numeric variables | Correlation r, or the slope | each extra year adds €3 |
+| Two models | The difference on the same test set | +2 points of recall |
+
+:::
+
+Use the original units whenever your reader understands them. Save Cohen's d for when they don't, or when you combine studies that used different scales.
+
+## On the job
+
+- **Planning a test.** Work out the MDE first. It tells you whether the test is worth running, before anyone has built anything.
+- **Reading "no significant difference".** Ask what the test could have seen. "We found nothing, and we'd very likely have caught anything above €1" is a finding. "We found nothing, with an MDE of €8" is not.
+- **Comparing models.** On a test set of 500 examples, two models with about 80% accuracy have to differ by roughly `{python} f"{100*k*np.sqrt(2*0.8*0.2/500):.0f}"` points to be told apart reliably, if each is scored on its own sample. Scoring both on the same examples helps, often a lot.
+- **Very large data.** With `{python} f"{big_n:,}"` users per group, an uplift of 20 cents gives p = `{python} f"{p_tiny:.2f}"`. It's "significant". Whether it pays for the work is a question about euros.
+- **Talking to the business.** "Between €0.40 and €1.60 more per payment" helps someone decide. "p < 0.05" doesn't.
+
+{{< include _in-the-wild/effect-size-mde.md >}}
+
+::: {.callout-warning}
+## What goes wrong if you skip them?
+
+::: {style="overflow-x: auto;"}
+
+| What you skip | What goes wrong |
+|---|---|
+| **The MDE, before the test** | You spend six weeks on a test with an `{python} pct(power(1, 2000))` chance of finding the €1 you hoped for (2,000 users per group). |
+| **The MDE, after a flat result** | "It didn't work" goes into the archive, and a good idea is buried by a test that couldn't see it. |
+| **The effect size, after a win** | You ship a change worth 20 cents that costs more than that to maintain. |
+| **Doubt about a big win from a small test** | You promise +55% and get +0.2%. |
+| **The smallest effect worth having** | Nobody agreed what "good" means, so any result can be called a success. |
+
+:::
+:::
+
+## Why does almost nobody talk about them?
+
+::: {.editorial}
+## My take
+
+To me these are two of the most useful ideas in statistics. They turn "is there a difference?" into "how big is it, and could we have seen it?", which is what people wanted to know in the first place. Yet the p-value is famous and the MDE isn't. I see five reasons.
+
+**1. The p-value got there first.** Jacob Cohen, who did more than almost anyone to spread effect sizes, blamed the way testing was taught. Textbooks presented Fisher's significance test as a finished product, and it "made no demands on us to think about effect sizes". When he checked a 1960 volume of a psychology journal, the median study had a 46% chance of finding a medium-sized effect, which is [worse than a coin flip](https://www.stat.cmu.edu/~brian/nynke/726-2007/726-402%20papers%20and%20projects/cohen-learned-so-far-amer-psychologist-1990.pdf). Two researchers went back to the same journal 24 years later. [It had dropped to 37%](https://bvbvf1.bib-bvb.de/vufind/PrimoRecord/cdi_proquest_journals_614309704), partly because of stricter corrections for running many tests, and only 2 of the 64 experiments mentioned power at all.
+
+**2. The word "significant" does the damage.** In everyday English it means important. In statistics it means "hard to explain by chance alone". Once a result has been called significant, asking how big it is sounds like a detail.
+
+**3. Our tools print the p-value.** Run `scipy.stats.ttest_ind` and you get a statistic and a p-value. Nobody warns you that the effect size is missing, or that your test was too small to begin with. What the software prints is what ends up on the slide.
+
+**4. The famous effect size is hard to feel.** "d = 0.3" means nothing to a product manager, and not much to many data scientists. Cohen offered labels for small, medium and large, and admitted they were subjective. They became a ritual of their own. I think many people met effect sizes as a strange unit with arbitrary labels, and never noticed that "€1 more per payment" is one too.
+
+**5. The honest answer is unwelcome.** This is the one I believe most. An MDE often says "you can't answer this with the traffic you have", and it says so before the project starts. An effect size turns a green dashboard into "20 cents". A p-value below 0.05 lets everybody go home happy.
+
+It isn't hopeless, and it isn't the same everywhere. In four prominent psychology journals, the share of articles reporting an effect size went from [48% in 1995 to almost 100% in 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC6470248/). In medicine, [about two thirds of the 2011 Lancet papers in one review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3571951) planned their sample size with a power calculation. I suspect those habits come from journals and reviewers who insist. Most company experiments have no reviewer, so we have to be our own.
+:::
+
+## Traps and misconceptions
+
+**Misconceptions**
+
+- **"Significant means big."** It means the data would be surprising if the effect were zero. With enough data, everything that isn't exactly zero becomes significant.
+- **"Not significant means no effect."** It may only mean your net has large holes. Look at the confidence interval: if it still contains effects you'd care about, you don't know yet.
+- **"The MDE is the effect we expect."** It's what your test can see. The effect you expect, the effect worth having and the effect you can detect are three different numbers. A plan is good when the third is no larger than the second.
+- **"If the result is smaller than the MDE, it can't be significant."** It can. The cut-off for significance is 1.96 standard errors, and the MDE is 2.8. Any estimate between them is significant and below the MDE.
+- **"A small d is a small deal."** €1 on our payments is d = `{python} f"{1/s:.3f}"`, far below what Cohen called small. On 2 million payments a month it's €2 million.
+- **"Small, medium and large are 0.2, 0.5 and 0.8."** Cohen meant them as a fallback for when you know nothing about your field. What counts as large depends on what you're measuring.
+
+**Beginner mistakes**
+
+- **Giving only the relative number.** "+50% conversions" can mean from 2 to 3. Always add the baseline.
+- **Mixing up percent and percentage points.** From 10% to 11% is +1 point and +10%. An MDE of "5%" is useless until you say which one.
+- **Choosing the MDE that makes the sample size fit.** Typing bigger numbers into the calculator until it says "two weeks" doesn't make the effect bigger.
+- **Forgetting that the n is per group.** A test needing 10,000 per group needs 20,000 users.
+- **Computing the power after the test, from the observed effect.** It's the p-value in disguise and adds nothing new. Report the confidence interval.
+- **Reporting an effect size without an interval.** "+€3" and "+€3, somewhere between −€1 and +€7" are very different sentences.
+
+### One result, four sizes
+
+In a large trial, US doctors took either aspirin or a placebo. Here are the heart attacks, as [Robert Rosenthal summarised them](https://www.gwern.net/doc/statistics/decision/1990-rosenthal.pdf):
+
+| | Aspirin | Placebo |
+|---|---|---|
+| Doctors | `{python} f"{N_t:,}"` | `{python} f"{N_c:,}"` |
+| Heart attacks | `{python} a_t` | `{python} a_c` |
+| Rate | `{python} pct(r_t, 2)` | `{python} pct(r_c, 2)` |
+
+How big is that effect? All four answers are correct:
+
+- **Correlation:** r = `{python} f"{phi_r:.3f}"`. It sounds like nothing.
+- **Percentage points:** `{python} f"{100*(r_c-r_t):.2f}"` fewer heart attacks per 100 people. It sounds tiny.
+- **Relative change:** `{python} pct(1 - r_t/r_c)` fewer heart attacks. It sounds huge.
+- **Number needed to treat:** about `{python} f"{nnt:.0f}"` people take aspirin for one of them to avoid a heart attack. Now you can weigh it against cost and side effects.
+
+The trial was stopped early, because it seemed unethical to keep giving half of the doctors a placebo. So when someone shows you one of these numbers, ask for another one.
+
+## The story behind it
+
+In 1986 the *New York Times* reported on a study of nearly 14,000 children. Taller children did better on intelligence tests. The link was described as small but significant.
+
+Jacob Cohen wondered how small. With 14,000 children, a correlation of just 0.0278 is already significant at the 0.001 level. So he took that number, pretended that height *causes* intelligence, and did the sum. To raise a child's IQ from 100 to 130, you'd need enough growth hormone to make the child about **14 feet taller**. That's over four metres. If it worked the other way round, making a basketball player 4 inches taller would take about **900 IQ points**.
+
+Then he looked up the original paper. The correlation was larger, about 0.11, which brings it down to 3.5 feet. Still a lot of trousers.
+
+He was joking, but the lesson is serious: nobody can see that an effect is absurd until someone says how big it is. The story is in [*Things I Have Learned (So Far)*](https://www.stat.cmu.edu/~brian/nynke/726-2007/726-402%20papers%20and%20projects/cohen-learned-so-far-amer-psychologist-1990.pdf), a short, funny and slightly exasperated paper from 1990. Its main message fits in one line: "the primary product of a research inquiry is one or more measures of effect size, not p values".
+
+## The math
+
+**Cohen's d.** The difference between two averages, counted in standard deviations:
+
+$$
+d = \frac{\bar{x}_B - \bar{x}_A}{s}
+$$
+
+::: {.eq-say}
+Cohen's d is the average of group B minus the average of group A, divided by the standard deviation of a single value (pooled over the two groups).
+:::
+
+Divide by the standard **deviation**, not the standard **error**. The first gives you a size that doesn't depend on how much data you have. The second gives you the test statistic, which grows with n. [Detour No. 9](expectation-variance.qmd) has the difference.
+
+If both groups follow bell curves with the same spread, d also tells you how often a random person from B beats a random person from A: `{python} pct(Phi(0.2/np.sqrt(2)))` of the time for d = 0.2, `{python} pct(Phi(0.5/np.sqrt(2)))` for 0.5 and `{python} pct(Phi(0.8/np.sqrt(2)))` for 0.8. Zero effect is 50%.
+
+**The MDE.** For two groups with n users each, at the usual 5% significance level (two-sided) and 80% power:
+
+$$
+\text{MDE} = (1.96 + 0.84)\,\sigma\sqrt{\frac{2}{n}}
+$$
+
+::: {.eq-say}
+The minimum detectable effect is 2.8 standard errors of the difference between two averages. The 1.96 protects you from false alarms. The 0.84 gives you 80% power.
+:::
+
+::: {.callout-note collapse="true"}
+## Where does the 2.8 come from?
+The average of each group has variance σ²/n, and the two groups are independent, so the variance of the difference is 2σ²/n. Its standard error is σ√(2/n).
+
+You call the result significant when the observed difference is more than 1.96 standard errors from zero. Now suppose the true effect sat exactly on that cut-off. The observed difference would land above it half of the time and below it the other half, so the power would be only 50%.
+
+To get 80%, the true effect has to sit further out, so that 80% of its bell curve is past the cut-off. In a bell curve, 80% of the values lie above the point that is 0.84 standard errors below the centre. So the centre must be at 1.96 + 0.84 = 2.8 standard errors.
+
+For 90% power, replace 0.84 with 1.28. This uses the bell-curve approximation and assumes equal group sizes and equal spread.
+:::
+
+**The sample size.** Turn it around:
+
+$$
+n \approx \frac{16\,\sigma^2}{\delta^2} \quad \text{per group}
+$$
+
+::: {.eq-say}
+You need about 16 times the variance, divided by the square of the smallest effect you want to detect. That's for each group.
+:::
+
+The 16 is 2 × 2.8², which is 15.7, rounded up. To detect €1 on our payments you need about `{python} f"{need(1):,}"` users per group. To detect 50 cents, you need `{python} f"{need(0.5):,}"`. **Half the effect costs four times the users.**
+
+**For rates,** use σ² = p(1 − p). The button study started from a click rate of `{python} pct(p0, 1)`. Detecting a relative lift of 2%, already a good result for a small design change, would have taken about `{python} f"{n_btn2:,}"` visits per group. The study had around 460.
+
+## Play with it
+
+The blue curve shows the results you could get if your change did nothing. The orange curve shows the results you could get if the uplift is real. You call it significant when the result lands beyond a dashed line.
+
+```{=html}
+<div class="cp-play">
+  <div class="cp-controls">
+    <label>Users per group, n <output id="es-no"></output><input type="range" id="es-n" min="0" max="80" step="1" value="26"></label>
+    <label>True uplift <output id="es-do"></output><input type="range" id="es-d" min="0" max="10" step="0.25" value="2"></label>
+    <label>Standard deviation of payments <output id="es-so"></output><input type="range" id="es-s" min="10" max="120" step="10" value="60"></label>
+  </div>
+  <canvas id="es-c" role="img"></canvas>
+  <div class="cp-legend">
+    <span><i class="cp-key" style="background:#1f4fd8"></i>if nothing changed</span>
+    <span><i class="cp-key" style="background:#ff6b1a"></i>if the uplift is real (solid part: you catch it)</span>
+    <span><i class="cp-key" style="background:#161310"></i>MDE at 80% power</span>
+  </div>
+  <p class="cp-read" id="es-t" aria-live="polite"></p>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById("es-" + id);
+  const ZA = 1.959964, K = 2.801585;
+  const phi = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  // normal CDF: Zelen and Severo approximation, error below 1e-7
+  const Phi = x => { const t = 1 / (1 + .2316419 * Math.abs(x)); const q = phi(x) * t * (.31938153 + t * (-.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return x > 0 ? 1 - q : q; };
+  const sizeAt = v => { const x = 10 ** (2 + v / 20), p = 10 ** (Math.floor(Math.log10(x) + 1e-9) - 1); return Math.round(x / p) * p; };
+  const pc = x => x > .995 ? "over 99%" : (100 * x).toFixed(0) + "%";
+  function draw() {
+    const n = sizeAt(+$("n").value), d = +$("d").value, sd = +$("s").value, se = sd * Math.sqrt(2 / n), cut = ZA * se, mde = K * se, z = d / se;
+    const pow = Phi(z - ZA) + Phi(-z - ZA);
+    const exag = (z * Phi(z - ZA) + phi(ZA - z) - z * Phi(-ZA - z) + phi(ZA + z)) / pow * se;
+    $("no").textContent = n.toLocaleString("en-GB"); $("do").textContent = "€" + d.toFixed(2); $("so").textContent = "€" + sd;
+    const c = $("c"), w = c.clientWidth, h = w < 520 ? 260 : 310, dpr = window.devicePixelRatio || 1;
+    c.style.height = h + "px"; c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const L = 8, R = 8, T = 34, B = 42, lo = -8, hi = 14, base = h - B;
+    const X = v => L + (v - lo) / (hi - lo) * (w - L - R), H = (v, m) => base - Math.exp(-(((v - m) / se) ** 2) / 2) * (base - T);
+    const step = (hi - lo) / (w * 2);
+    const area = (m, a, b, col, al) => { a = Math.max(a, lo); b = Math.min(b, hi); if (a >= b) return; g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.moveTo(X(a), base); for (let v = a; v <= b; v += step) g.lineTo(X(v), H(v, m)); g.lineTo(X(b), H(b, m)); g.lineTo(X(b), base); g.fill(); g.globalAlpha = 1; };
+    const line = (m, col) => { g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); for (let v = lo; v <= hi; v += step) g[v === lo ? "moveTo" : "lineTo"](X(v), H(v, m)); g.stroke(); };
+    area(0, lo, hi, "#1f4fd8", .2); area(d, lo, hi, "#ff6b1a", .22);
+    area(d, cut, hi, "#ff6b1a", .95); area(d, lo, -cut, "#ff6b1a", .95);
+    line(0, "#1f4fd8"); line(d, "#ff6b1a");
+    g.strokeStyle = "#161310"; g.lineWidth = 2; g.setLineDash([6, 5]);
+    for (const v of [-cut, cut]) if (v > lo && v < hi) { g.beginPath(); g.moveTo(X(v), T - 6); g.lineTo(X(v), base); g.stroke(); }
+    g.setLineDash([]); g.beginPath(); g.moveTo(L, base); g.lineTo(w - R, base); g.stroke();
+    g.font = "700 13px Nunito, sans-serif"; g.fillStyle = "#161310"; g.textBaseline = "top"; g.textAlign = "center";
+    for (let v = -5; v <= 10; v += 5) g.fillText((v < 0 ? "−" : v ? "+" : "") + "€" + Math.abs(v), X(v), base + 7);
+    g.fillText("observed difference per payment", w / 2, h - 16);
+    if (mde < hi) { const x = X(mde); g.beginPath(); g.moveTo(x, T - 8); g.lineTo(x - 8, T - 20); g.lineTo(x + 8, T - 20); g.fill(); g.textAlign = x > w - 90 ? "right" : "left"; g.fillText("MDE €" + mde.toFixed(2), x + (x > w - 90 ? -12 : 12), T - 24); }
+    const size = `With <b>${n.toLocaleString("en-GB")}</b> users per group, your MDE is <b>€${mde.toFixed(2)}</b>${mde >= hi ? " (off the chart)" : ""}. `;
+    $("t").innerHTML = size + (d === 0
+      ? `There is no uplift to find, and you'll still see a "significant" result <b>5%</b> of the time.`
+      : `You'd catch a real uplift of €${d.toFixed(2)} <b>${pc(pow)}</b> of the time. When the result is significant, its size is <b>€${exag.toFixed(2)}</b> on average.`);
+    c.setAttribute("aria-label", "Two bell curves of possible test results. " + $("t").textContent);
+  }
+  ["n", "d", "s"].forEach(i => $(i).addEventListener("input", draw));
+  let lw = 0; new ResizeObserver(() => { const w = $("c").clientWidth; if (w && w !== lw) { lw = w; draw(); } }).observe($("c"));
+})();
+</script>
+```
+
+**Things to try**
+
+- Set the uplift to €1 and find how many users it takes to reach 80%. The math section says about `{python} f"{need(1):,}"`.
+- Now halve the standard deviation to €30. You need only a quarter of the users. That's why teams work so hard on less noisy metrics.
+- Go back to a small n with a €1 uplift and read the last number in the text. When the test does find something, it's wildly wrong.
+
+## The winner's curse: when a weak test finds something
+
+It's tempting to think that a small test is at least safe: if it finds something *despite* being small, the effect must be strong. It's the other way round.
+
+Take a true uplift of €1 and `{python} f"{nu:,}"` users per group. Let's run that same test 300 times:
+
+```{python}
+#| label: fig-curse
+#| fig-cap: "300 runs of the same test, with a true uplift of €1. Only results beyond the dashed lines are significant, and they are all far from the truth."
+#| fig-alt: "Dots showing 300 estimated uplifts scattered around a true value of 1 euro. The few beyond the significance cut-offs, at plus and minus 3.7 euros, are highlighted in orange."
+rng = np.random.default_rng(13)
+est = rng.normal(du, se(nu), 300); sig = np.abs(est) > floor
+fig, ax = plt.subplots(figsize=(8, 4.2))
+fig.patch.set_facecolor("#fffdf8"); ax.set_facecolor("#fffdf8")
+x = np.arange(1, 301)
+ax.scatter(x[~sig], est[~sig], s=16, color="#1f4fd8", alpha=.55, lw=0, label="not significant")
+ax.scatter(x[sig], est[sig], s=46, color="#ff6b1a", ec="#161310", lw=.8, label="significant")
+ax.axhline(du, color="#161310", lw=2)
+for v in (-floor, floor): ax.axhline(v, color="#161310", lw=1.3, ls="--")
+ax.text(303, du, " truth", va="center", fontweight="bold")
+ax.set_xlabel("Test number"); ax.set_ylabel("Estimated uplift (€)"); ax.set_xlim(-4, 302)
+ax.spines[["top", "right"]].set_visible(False)
+ax.legend(frameon=False, loc="upper center", ncol=2, bbox_to_anchor=(.5, 1.14))
+plt.tight_layout(); plt.show()
+up, down = int((est > floor).sum()), int((est < -floor).sum())
+```
+
+To be significant, an estimate has to be at least €`{python} f"{floor:.2f}"` away from zero. The truth is €1. **So every significant answer from this test is wrong by at least €`{python} f"{floor-du:.2f}"`.** Here `{python} up + down` of the 300 runs were significant, and `{python} down` of those pointed the wrong way. In the long run, a significant result from this test overstates the uplift about `{python} f"{exaggeration(du, nu):.0f}"` times on average, and `{python} pct(sign_error(du, nu))` of them have the wrong sign.
+
+That's the **winner's curse**. Andrew Gelman and John Carlin call the two errors [Type M (magnitude) and Type S (sign)](https://sites.stat.columbia.edu/gelman/research/published/PPS551642_REV2.pdf). It fades as power grows: at 80% power, significant results overstate the effect by only about `{python} pct(exaggeration(mde(nu), nu) - 1)`.
+
+It's also the likeliest explanation for the button. If you only hear about tests that "worked", and the tests were small, you're hearing a collection of exaggerations.
+
+::: {.callout-important icon="false"}
+## 🔍 The effect-size checklist
+
+**Before the test**
+
+**1. Write down the smallest effect worth having.** In euros, or whatever the decision is about. Ask the person who'll decide, not the calculator.
+
+**2. Compute your MDE.** Use the standard deviation and baseline from your own recent data, and the users you can really get.
+
+**3. Compare the two.** If the MDE is larger, get more users, run longer, reduce the noise, or test something bolder. Otherwise, don't run it.
+
+**4. Check it against what usually happens.** If past changes moved the metric by 1%, a plan that needs 10% is a plan to find nothing.
+
+**After the test**
+
+**5. Lead with the effect and its interval.** The p-value can follow, if anyone asks.
+
+**6. Hold the interval against your number from step 1.** All of it above: ship it. All of it below: it's too small to matter, even if it's significant. On both sides: you don't know yet.
+
+**7. Be suspicious of spectacular wins.** If the effect is much bigger than anything you've seen before, check for bugs, then repeat the test.
+:::
+
+Step 2 in code, for our payments and for a conversion rate:
+
+```{python}
+#| echo: true
+#| code-fold: false
+from math import sqrt
+from statsmodels.stats.power import NormalIndPower
+
+def smallest_detectable(sd, n_per_group, alpha=0.05, power=0.80):
+    d = NormalIndPower().solve_power(nobs1=n_per_group, alpha=alpha, power=power)
+    return d * sd                       # from Cohen's d back to real units
+
+payments = smallest_detectable(sd=60, n_per_group=10_000)
+print(f"Payments:   €{payments:.2f} on an average of €40 ({payments/40:.1%} relative)")
+
+p = 0.07                                # baseline conversion rate
+rate = smallest_detectable(sd=sqrt(p * (1 - p)), n_per_group=10_000)
+print(f"Conversion: {100*rate:.2f} points on a baseline of 7% ({rate/p:.0%} relative)")
+```
+
+With 10,000 users per group you can see a change of 6% in payments, but a change in conversions has to reach 14%. If your best ideas usually bring 2%, neither test is big enough.
+
+## Where this leads
+
+```{mermaid}
+flowchart TB
+  SD["Standard deviation<br/>and standard error"] --> ES((Effect size<br/>and MDE))
+  ES -->|how sure<br/>am I of it?| CI[Confidence intervals]
+  ES -->|is it more<br/>than noise?| P[p-values]
+  P -->|plan it<br/>and run it| AB[A/B tests]
+  CI -->|pool many<br/>studies| MA[Meta-analysis]
+  click SD "expectation-variance.html"
+```
+
+It all rests on the standard error, which is the subject of [Detour No. 9: Expectation and Variance](expectation-variance.qmd).
+
+## Watch and read
+
+- [Statistical Power, Clearly Explained!!!](https://www.youtube.com/watch?v=Rsc5znwR5FA) by StatQuest: what power is, with two overlapping bell curves.
+- [Power Analysis, Clearly Explained!!!](https://www.youtube.com/watch?v=VX_M3tIyiYk) by StatQuest: from overlap and sample size to a plan.
+- [Interpreting Cohen's d](https://rpsychologist.com/d3/cohend/) by Kristoffer Magnusson: drag the slider and watch two groups pull apart.
+- [Things I Have Learned (So Far)](https://www.stat.cmu.edu/~brian/nynke/726-2007/726-402%20papers%20and%20projects/cohen-learned-so-far-amer-psychologist-1990.pdf) by Jacob Cohen: the 14-foot children, and a career's worth of advice in a few pages. If you read one thing from this list, read this.
+- [Power Analysis is Essential](https://arxiv.org/abs/2512.24521) by Ron Kohavi and colleagues, published in *Econ Journal Watch* in 2026: the full detective story of the rounded buttons.
+- [A/B Testing Intuition Busters](https://airbnb.tech/wp-content/uploads/sites/19/2025/10/ABTestingIntuitionBusters.pdf) by Ron Kohavi, Alex Deng and Lukas Vermeer: why surprising wins from small tests are usually wrong.
+
+## Share it
+
+::: {.callout-note collapse="true"}
+## LinkedIn-sized version
+"Rounded buttons get 55% more clicks."
+
+That was a published result, with p = 0.037. Then three A/B tests tried it with millions of users. The lifts: 0.2%, 0.3% and 0.7%. None was clearly different from zero.
+
+The original study had 919 visits. With that much data, it could only reliably detect a lift of about `{python} pct(mde_btn)`.
+
+That number is called the minimum detectable effect, and you can work it out before you start:
+
+MDE ≈ 2.8 × standard deviation × √(2 / users per group)
+
+Two questions I'd like to hear more often than "is it significant?":
+
+→ How big is it?
+→ Could we have seen it?
+:::
