@@ -485,8 +485,8 @@ flowchart TB
   SD["Standard deviation<br/>and standard error"] --> ES((Effect size<br/>and MDE))
   ES -->|how sure<br/>am I of it?| CI[Confidence intervals]
   ES -->|is it more<br/>than noise?| P[p-values]
-  ES -->|plan it<br/>and run it| AB[A/B tests]
-  ES -->|pool many<br/>studies| MA[Meta-analysis]
+  P -->|plan it<br/>and run it| AB[A/B tests]
+  CI -->|pool many<br/>studies| MA[Meta-analysis]
   click SD "expectation-variance.html"
 ```
 
